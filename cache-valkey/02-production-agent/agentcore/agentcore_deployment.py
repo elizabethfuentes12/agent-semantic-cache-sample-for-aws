@@ -67,7 +67,7 @@ class AgentCoreDeployment(Construct):
                         )
                     ),
                     entry_point=[entry_point],
-                    runtime="PYTHON_3_11",
+                    runtime="PYTHON_3_13",
                 )
             ),
             agent_runtime_name=runtime_name,
