@@ -2,7 +2,7 @@
 
 Differences from the Valkey version:
 - DynamoDB permissions instead of VPC/EC2 network permissions
-- SSM read covers both /dynamodb-cache/* (cache config) and /semantic-cache/agent-model-id
+- SSM read covers only /dynamodb-cache/* (cache config, model IDs, Duffel secret ARN)
 - No VPC ENI or security group permissions needed
 """
 
@@ -65,14 +65,12 @@ class AgentCoreRole(Construct):
             ],
         ))
 
-        # SSM: DynamoDB cache config + shared model ID
+        # SSM: DynamoDB cache config (written by 01-cache-layers-dynamodb)
         self.role.add_to_policy(iam.PolicyStatement(
             actions=["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath"],
             resources=[
                 f"arn:aws:ssm:{stack.region}:{stack.account}:parameter/dynamodb-cache/*",
                 f"arn:aws:ssm:{stack.region}:{stack.account}:parameter/dynamodb-cache",
-                f"arn:aws:ssm:{stack.region}:{stack.account}:parameter/semantic-cache/agent-model-id",
-                f"arn:aws:ssm:{stack.region}:{stack.account}:parameter/semantic-cache/embedding-model-id",
             ],
         ))
 

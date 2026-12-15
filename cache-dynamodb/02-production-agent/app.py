@@ -1,22 +1,18 @@
 import aws_cdk as cdk
 
-from get_param import get_string_param
 from production_agent_dynamodb.production_agent_dynamodb_stack import ProductionAgentDynamoStack
 
 
-def _param(name: str, fallback: str) -> str:
-    """Read SSM param; return fallback when stack 01 is not yet deployed."""
-    try:
-        return get_string_param(name)
-    except Exception:
-        return fallback
+def _param(name: str) -> str:
+    """Deploy-time reference to an SSM param written by 01-cache-layers-dynamodb."""
+    return cdk.CfnDynamicReference(
+        cdk.CfnDynamicReferenceService.SSM, f"/dynamodb-cache/{name}"
+    ).to_string()
 
 
 params = {
-    "table-name":           _param("/dynamodb-cache/table-name",           "agent-cache-dynamodb"),
-    "vector-index-name":    _param("/dynamodb-cache/vector-index-name",    "embedding-index"),
-    "entry-type-gsi-name":  _param("/dynamodb-cache/entry-type-gsi-name",  "entry-type-index"),
-    "duffel-secret-arn":    _param("/semantic-cache/duffel-secret-arn",    "arn:aws:secretsmanager:us-east-1:000000000000:secret:placeholder"),
+    name: _param(name)
+    for name in ("table-name", "vector-index-name", "entry-type-gsi-name", "duffel-secret-arn")
 }
 
 app = cdk.App()

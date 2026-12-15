@@ -58,12 +58,13 @@ def _get_params() -> dict:
             for p in page["Parameters"]:
                 params[p["Name"].removeprefix(f"{PARAM_PREFIX}/")] = p["Value"]
         missing = {"table-name", "vector-index-name", "entry-type-gsi-name",
-                   "agent-model-id"} - params.keys()
+                   "agent-model-id", "embedding-model-id",
+                   "duffel-secret-arn"} - params.keys()
         if missing:
             raise RuntimeError(f"SSM contract incomplete, missing: {missing}")
         _params = params
-        os.environ.setdefault("EMBEDDING_MODEL_ID", params.get("embedding-model-id", ""))
-        os.environ.setdefault("DUFFEL_SECRET_ARN", params.get("duffel-secret-arn", ""))
+        os.environ.setdefault("EMBEDDING_MODEL_ID", params["embedding-model-id"])
+        os.environ.setdefault("DUFFEL_SECRET_ARN", params["duffel-secret-arn"])
     return _params
 
 

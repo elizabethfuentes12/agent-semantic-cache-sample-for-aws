@@ -79,15 +79,15 @@ cloudwatch:PutMetricData
 
 ## SSM contract
 
-**Reads** (written by `01-cache-layers-dynamodb`):
+**Reads** (all written by `01-cache-layers-dynamodb`, no Valkey stack needed):
 - `/dynamodb-cache/table-name`
 - `/dynamodb-cache/vector-index-name`
 - `/dynamodb-cache/entry-type-gsi-name`
+- `/dynamodb-cache/agent-model-id`
+- `/dynamodb-cache/embedding-model-id`
+- `/dynamodb-cache/duffel-secret-arn`
 
-**Reads** (shared with Valkey stack):
-- `/semantic-cache/agent-model-id`
-- `/semantic-cache/embedding-model-id`
-- `/semantic-cache/duffel-secret-arn`
+The CDK app resolves these at deploy time, so `cdk synth` needs no AWS credentials.
 
 **Writes** (read by `03-production-website`):
 - `/dynamodb-cache/agent-runtime-arn`
@@ -99,11 +99,17 @@ cloudwatch:PutMetricData
 
 ```bash
 cd 02-production-agent
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 
 # Build ARM64 deployment package
 bash create_deployment_package.sh
+
+# Stack 01 owns the Duffel secret. If you did not deploy it with DUFFEL_API_KEY set:
+aws secretsmanager put-secret-value \
+  --secret-id "$(aws ssm get-parameter --name /dynamodb-cache/duffel-secret-arn --query Parameter.Value --output text)" \
+  --secret-string <your-duffel-sandbox-key>
 
 # Deploy (requires 01-cache-layers-dynamodb already deployed)
 AWS_PROFILE=<your-profile> cdk deploy
@@ -144,7 +150,7 @@ DynamoDB TTL (Time To Live) deletion is eventually consistent. The `ToolResultCa
 
 ## References
 
-- [Strands Agents Hooks](https://strandsagents.com/latest/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Strands Agents Hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [AgentCore Runtime](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore-runtime.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - [DynamoDB SearchVectors API](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 - Plan Template Cache - arXiv:2506.14852
