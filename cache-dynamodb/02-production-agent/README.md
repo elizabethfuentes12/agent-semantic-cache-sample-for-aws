@@ -98,6 +98,7 @@ The CDK app resolves these at deploy time, so `cdk synth` needs no AWS credentia
 ## How do I deploy?
 
 ```bash
+export AWS_PROFILE=<your-profile>
 cd 02-production-agent
 python3 -m venv .venv
 source .venv/bin/activate
@@ -106,13 +107,13 @@ pip install -r requirements.txt
 # Build ARM64 deployment package
 bash create_deployment_package.sh
 
-# Stack 01 owns the Duffel secret. If you did not deploy it with DUFFEL_API_KEY set:
+# Stack 01 creates the Duffel secret with a placeholder. Set your key (again after any fresh deploy of 01):
 aws secretsmanager put-secret-value \
-  --secret-id "$(aws ssm get-parameter --name /dynamodb-cache/duffel-secret-arn --query Parameter.Value --output text)" \
+  --secret-id dynamodb-cache/duffel-api-key \
   --secret-string <your-duffel-sandbox-key>
 
 # Deploy (requires 01-cache-layers-dynamodb already deployed)
-AWS_PROFILE=<your-profile> cdk deploy
+cdk deploy
 ```
 
 Stack name: `DynamoProductionAgentStack`

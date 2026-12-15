@@ -12,8 +12,6 @@ Downstream stack 02-production-agent reads table coordinates, model IDs and
 the Duffel secret ARN from SSM, so this track needs no Valkey stack.
 """
 
-import os
-
 import aws_cdk as cdk
 from aws_cdk import (
     RemovalPolicy, SecretValue, Stack,
@@ -26,6 +24,7 @@ from lambdas import Lambdas
 
 AGENT_MODEL_ID = "us.amazon.nova-lite-v1:0"
 EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
+DUFFEL_SECRET_NAME = "dynamodb-cache/duffel-api-key"
 
 
 class CacheLayersDynamodbStack(Stack):
@@ -63,14 +62,13 @@ class CacheLayersDynamodbStack(Stack):
             )
         )
 
-        # Duffel sandbox key for search_flights. Set DUFFEL_API_KEY before deploy,
-        # or later: aws secretsmanager put-secret-value --secret-id <arn> --secret-string <key>
+        # Fixed name so stack 02's IAM grant survives a redeploy of this stack.
+        # Placeholder only: set the key with put-secret-value (02-production-agent README).
         duffel = sm.Secret(
             self, "DuffelApiKey",
+            secret_name=DUFFEL_SECRET_NAME,
             description="Duffel sandbox API key for the flight search tool",
-            secret_string_value=SecretValue.unsafe_plain_text(
-                os.environ.get("DUFFEL_API_KEY") or "REPLACE_ME"
-            ),
+            secret_string_value=SecretValue.unsafe_plain_text("REPLACE_ME"),
         )
         duffel.apply_removal_policy(RemovalPolicy.DESTROY)
 

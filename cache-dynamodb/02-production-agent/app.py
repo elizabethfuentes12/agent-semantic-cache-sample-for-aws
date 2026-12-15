@@ -10,10 +10,11 @@ def _param(name: str) -> str:
     ).to_string()
 
 
-params = {
-    name: _param(name)
-    for name in ("table-name", "vector-index-name", "entry-type-gsi-name", "duffel-secret-arn")
-}
+params = {name: _param(name) for name in ("table-name", "vector-index-name", "entry-type-gsi-name")}
+# Name-based ARN pattern (stack 01 fixes the name), so a redeploy of 01 doesn't strand this grant.
+params["duffel-secret-arn"] = (
+    f"arn:aws:secretsmanager:{cdk.Aws.REGION}:{cdk.Aws.ACCOUNT_ID}:secret:dynamodb-cache/duffel-api-key-??????"
+)
 
 app = cdk.App()
 

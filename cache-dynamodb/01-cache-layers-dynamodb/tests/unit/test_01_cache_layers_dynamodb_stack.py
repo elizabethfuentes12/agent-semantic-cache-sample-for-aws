@@ -4,7 +4,7 @@ Replaces the auto-generated `cdk init` template. Validates that the stack
 synthesizes and exports the cross-stack SSM contract read by stack 02.
 """
 
-import os
+from pathlib import Path
 
 import aws_cdk as cdk
 import aws_cdk.assertions as assertions
@@ -26,7 +26,7 @@ SSM_CONTRACT = (
 @pytest.fixture(autouse=True)
 def _layer_asset_dir():
     # The deps layer is built before deploy (gitignored); synth only needs the dir.
-    os.makedirs("layers/deps/python", exist_ok=True)
+    (Path(__file__).parents[2] / "layers/deps/python").mkdir(parents=True, exist_ok=True)
 
 
 def _template():
@@ -53,3 +53,7 @@ def test_owns_duffel_secret():
     template = _template()
     template.resource_count_is("AWS::SecretsManager::Secret", 1)
     template.has_resource("AWS::SecretsManager::Secret", {"DeletionPolicy": "Delete"})
+    template.has_resource_properties("AWS::SecretsManager::Secret", {
+        "Name": "dynamodb-cache/duffel-api-key",
+        "SecretString": "REPLACE_ME",
+    })

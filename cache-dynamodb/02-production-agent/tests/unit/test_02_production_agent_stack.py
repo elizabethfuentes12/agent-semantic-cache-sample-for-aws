@@ -19,8 +19,11 @@ _PARAMS = {
     name: cdk.CfnDynamicReference(
         cdk.CfnDynamicReferenceService.SSM, f"/dynamodb-cache/{name}"
     ).to_string()
-    for name in ("table-name", "vector-index-name", "entry-type-gsi-name", "duffel-secret-arn")
+    for name in ("table-name", "vector-index-name", "entry-type-gsi-name")
 }
+_PARAMS["duffel-secret-arn"] = (
+    f"arn:aws:secretsmanager:{cdk.Aws.REGION}:{cdk.Aws.ACCOUNT_ID}:secret:dynamodb-cache/duffel-api-key-??????"
+)
 
 
 def _template():
@@ -50,14 +53,9 @@ def test_exports_runtime_arn_ssm_contract():
 
 
 def test_role_reads_only_dynamodb_cache_contract():
-    """The track is standalone: no /semantic-cache/* reads, secret ARN from SSM."""
+    """The track is standalone: no /semantic-cache/* reads, secret granted by its fixed name."""
     template = _template()
     policies = json.dumps(template.find_resources("AWS::IAM::Policy"))
     assert "semantic-cache" not in policies
-    template.has_resource_properties("AWS::IAM::Policy", {
-        "PolicyDocument": {"Statement": assertions.Match.array_with([{
-            "Action": "secretsmanager:GetSecretValue",
-            "Effect": "Allow",
-            "Resource": "{{resolve:ssm:/dynamodb-cache/duffel-secret-arn}}",
-        }])},
-    })
+    assert ":secret:dynamodb-cache/duffel-api-key-??????" in policies
+    assert "resolve:ssm:/dynamodb-cache/duffel-secret-arn" not in policies
