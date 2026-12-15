@@ -8,15 +8,23 @@ patterns (response cache, plan templates, tool result cache).  The table is
 created via AwsCustomResource because CloudFormation does not support
 VectorIndexes natively.
 
-Downstream stack 02-production-agent reads table coordinates from SSM.
+Downstream stack 02-production-agent reads table coordinates, model IDs and
+the Duffel secret ARN from SSM, so this track needs no Valkey stack.
 """
 
 import aws_cdk as cdk
-from aws_cdk import RemovalPolicy, Stack, aws_iam as iam, aws_logs as logs, aws_ssm as ssm
+from aws_cdk import (
+    RemovalPolicy, SecretValue, Stack,
+    aws_iam as iam, aws_logs as logs, aws_secretsmanager as sm, aws_ssm as ssm,
+)
 from constructs import Construct
 
 from databases import Tables
 from lambdas import Lambdas
+
+AGENT_MODEL_ID = "us.amazon.nova-lite-v1:0"
+EMBEDDING_MODEL_ID = "amazon.titan-embed-text-v2:0"
+DUFFEL_SECRET_NAME = "dynamodb-cache/duffel-api-key"
 
 
 class CacheLayersDynamodbStack(Stack):
@@ -54,6 +62,16 @@ class CacheLayersDynamodbStack(Stack):
             )
         )
 
+        # Fixed name so stack 02's IAM grant survives a redeploy of this stack.
+        # Placeholder only: set the key with put-secret-value (02-production-agent README).
+        duffel = sm.Secret(
+            self, "DuffelApiKey",
+            secret_name=DUFFEL_SECRET_NAME,
+            description="Duffel sandbox API key for the flight search tool",
+            secret_string_value=SecretValue.unsafe_plain_text("REPLACE_ME"),
+        )
+        duffel.apply_removal_policy(RemovalPolicy.DESTROY)
+
         # ── SSM outputs - read by 02-production-agent ─────────────────────────
         ssm.StringParameter(
             self, "TableNameParam",
@@ -78,6 +96,24 @@ class CacheLayersDynamodbStack(Stack):
             parameter_name="/dynamodb-cache/cache-inventory-function-name",
             string_value=fn.cache_inventory.function_name,
             description="Lambda function name for cache stats/flush",
+        )
+        ssm.StringParameter(
+            self, "AgentModelIdParam",
+            parameter_name="/dynamodb-cache/agent-model-id",
+            string_value=AGENT_MODEL_ID,
+            description="Bedrock model ID for the agent",
+        )
+        ssm.StringParameter(
+            self, "EmbeddingModelIdParam",
+            parameter_name="/dynamodb-cache/embedding-model-id",
+            string_value=EMBEDDING_MODEL_ID,
+            description="Bedrock model ID for Titan embeddings",
+        )
+        ssm.StringParameter(
+            self, "DuffelSecretArnParam",
+            parameter_name="/dynamodb-cache/duffel-secret-arn",
+            string_value=duffel.secret_arn,
+            description="Secrets Manager ARN of the Duffel API key",
         )
 
         # ── CloudFormation outputs ─────────────────────────────────────────────

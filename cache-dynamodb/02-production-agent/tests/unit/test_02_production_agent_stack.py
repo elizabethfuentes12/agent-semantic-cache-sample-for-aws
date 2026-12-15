@@ -1,9 +1,11 @@
 """Synthesis tests for the DynamoDB production-agent stack (stack 02).
 
 Replaces the auto-generated `cdk init` template. Validates that the stack
-synthesizes with placeholder params and provisions the production plus A1
+synthesizes with deploy-time SSM references and provisions the production plus A1
 AgentCore runtimes plus the SSM contract read by stack 03.
 """
+
+import json
 
 import aws_cdk as cdk
 import aws_cdk.assertions as assertions
@@ -12,14 +14,16 @@ from production_agent_dynamodb.production_agent_dynamodb_stack import (
     ProductionAgentDynamoStack,
 )
 
+# Same deploy-time SSM references app.py passes to the stack.
 _PARAMS = {
-    "table-name": "agent-cache-dynamodb",
-    "vector-index-name": "embedding-index",
-    "entry-type-gsi-name": "entry-type-index",
-    "duffel-secret-arn": (
-        "arn:aws:secretsmanager:us-east-1:000000000000:secret:placeholder"
-    ),
+    name: cdk.CfnDynamicReference(
+        cdk.CfnDynamicReferenceService.SSM, f"/dynamodb-cache/{name}"
+    ).to_string()
+    for name in ("table-name", "vector-index-name", "entry-type-gsi-name")
 }
+_PARAMS["duffel-secret-arn"] = (
+    f"arn:aws:secretsmanager:{cdk.Aws.REGION}:{cdk.Aws.ACCOUNT_ID}:secret:dynamodb-cache/duffel-api-key-??????"
+)
 
 
 def _template():
@@ -29,7 +33,7 @@ def _template():
 
 
 def test_stack_synthesizes():
-    """The stack synthesizes without error using placeholder params."""
+    """The stack synthesizes without AWS credentials."""
     assert _template() is not None
 
 
@@ -46,3 +50,12 @@ def test_exports_runtime_arn_ssm_contract():
         "/dynamodb-cache/plan-cache-runtime-arn",
     ):
         template.has_resource_properties("AWS::SSM::Parameter", {"Name": param_name})
+
+
+def test_role_reads_only_dynamodb_cache_contract():
+    """The track is standalone: no /semantic-cache/* reads, secret granted by its fixed name."""
+    template = _template()
+    policies = json.dumps(template.find_resources("AWS::IAM::Policy"))
+    assert "semantic-cache" not in policies
+    assert ":secret:dynamodb-cache/duffel-api-key-??????" in policies
+    assert "resolve:ssm:/dynamodb-cache/duffel-secret-arn" not in policies
