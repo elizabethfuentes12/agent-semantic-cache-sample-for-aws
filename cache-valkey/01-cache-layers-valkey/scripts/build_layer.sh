@@ -12,6 +12,6 @@ uv pip install \
   --python-platform aarch64-manylinux2014 \
   --python-version 3.13 \
   --only-binary=:all: \
-  strands-agents valkey
+  strands-agents==1.69.0 valkey==6.2.0
 
 echo "Layer built at $LAYER_DIR"
