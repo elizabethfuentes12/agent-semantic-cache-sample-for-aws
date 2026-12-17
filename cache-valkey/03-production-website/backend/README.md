@@ -63,7 +63,7 @@ graph TD
 
 ```
 ├── apis/
-│   └── events_api.py                          # EventsAPI construct (API key + optional Cognito auth)
+│   └── events_api.py                          # EventsAPI construct (Cognito User Pool + IAM)
 ├── appsync_event_lambda_primitive/
 │   └── appsync_event_lambda_primitive_stack.py # Main CDK stack
 ├── databases/
@@ -259,8 +259,8 @@ def _success_response(event_id, result):
 
 ## Authentication
 
-The AppSync Events API always enables API key auth. Cognito User Pool auth is
-also enabled: by default the stack **creates its own** User Pool
+The AppSync Events API uses Cognito User Pool auth (default for connections and publish
+and subscribe) plus IAM. The stack **creates its own** User Pool by default
 (`COGNITO_USER_POOL_ID = None`); set it to an existing pool ID to reuse one.
 
 When Cognito is enabled the stack also creates:
@@ -275,7 +275,6 @@ When Cognito is enabled the stack also creates:
 |-----------|-------|
 | `/semantic-cache/appsync/http_endpoint` | AppSync HTTP DNS |
 | `/semantic-cache/appsync/realtime_endpoint` | AppSync Realtime DNS |
-| `/semantic-cache/appsync/api_key` | AppSync API key |
 | `/semantic-cache/bucket/media_sessions` | S3 bucket name |
 | `/semantic-cache/table/chat_messages` | DynamoDB table name |
 | `/auth/identity_pool_id` | Cognito Identity Pool ID (when Cognito enabled) |
