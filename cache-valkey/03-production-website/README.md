@@ -24,7 +24,7 @@ scoped IAM per Lambda, S3 media bucket with expiring lifecycle.
 Reads: `/semantic-cache/agent-runtime-arn` (plus the plan-cache runtime ARN)
 - `generate_config.sh` reads these from SSM and writes them into the
 dashboard's `config.js` at deploy time.
-Writes: `/semantic-cache/appsync/{http_endpoint,realtime_endpoint,api_key}`,
+Writes: `/semantic-cache/appsync/{http_endpoint,realtime_endpoint}`,
 `/semantic-cache/bucket/media_sessions`, `/semantic-cache/table/chat_messages`.
 
 ## Deploy (order matters: stacks 01 and 02 first)
