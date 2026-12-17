@@ -42,7 +42,7 @@ hit would return the English answer to a Spanish question.
 
 `cache_lib/rewrite.py` fixes only the language of the answer on such a hit, using
 one call to a cheap model (Nova Lite) with Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/):
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/):
 the model returns a typed `Localized(same_language, answer)`, translating only
 when the languages differ and reporting `same_language=true` otherwise. It fails
 open: any error returns the cached answer unchanged. This file is identical to the

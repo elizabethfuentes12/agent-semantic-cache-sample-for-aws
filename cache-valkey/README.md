@@ -75,7 +75,7 @@ cached context). That single difference drives everything else:
 | Hits when | The same question is asked again (paraphrased or cross-language) | A new question resembles a past one |
 | What is saved | Up to 100% of the invocation | Deliberation cycles + tool executions (40% to 85%) |
 | Prompt sensitivity | Stale-prompt entries are rewritten, then self-healed | None. Answers are always generated under the current prompt |
-| Strands mechanism | Wrapper around the invocation | [`BeforeInvocationEvent.messages`](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/) (plan hint) + `BeforeToolCallEvent.selected_tool` (tool swap) |
+| Strands mechanism | Wrapper around the invocation | [`BeforeInvocationEvent.messages`](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/) (plan hint) + `BeforeToolCallEvent.selected_tool` (tool swap) |
 | Measured | 0 tokens / 127 ms on verbatim hits | 4,035 tokens saved on a warm run (58%) |
 
 ### Demo 01 flow: query-level cache (serve verbatim or rewrite)

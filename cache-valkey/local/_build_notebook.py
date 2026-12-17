@@ -26,7 +26,7 @@ md("""# Cache a Strands agent with hooks, on local Valkey
 This is a hands-on tutorial. By the end you will have built, in plain Python:
 
 1. a travel agent with [Strands Agents](https://strandsagents.com/) and [Amazon Bedrock](https://aws.amazon.com/bedrock/),
-2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/), backed by a local [Valkey](https://valkey.io/) with vector search,
+2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/), backed by a local [Valkey](https://valkey.io/) with vector search,
 3. proof that repeated or similar questions come back for zero tokens.
 
 The difference from the DynamoDB version is where the cache lives: here it runs
@@ -217,7 +217,7 @@ input is skipped.
 Strands turns it on for you with one parameter:
 `BedrockModel(..., cache_config=CacheConfig(strategy="auto"))`, which appends a
 cache point at the end of the static system prompt on every request
-([Strands docs](https://strandsagents.com/docs/user-guide/concepts/model-providers/amazon-bedrock/)).
+([Strands docs](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/)).
 Two caveats decide whether you see a hit: it needs a model that supports it
 (Anthropic Claude and OpenAI GPT-5.6 support the explicit cache points Strands
 uses; Amazon Nova does implicit caching only, so `cache_config` is a no-op on
@@ -266,7 +266,7 @@ cache). They stack with prompt caching; they do not replace it.""")
 # ---------------------------------------------------------------------------
 md("""## 6. Three caches, three Strands hooks
 
-A [hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/)
+A [hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/)
 is a callback you register for a point in the agent's lifecycle. The caches live
 inside the agent loop through these events, so the model never sees them: from
 its point of view it just asks questions and calls tools. Each cache saves
@@ -682,7 +682,7 @@ one call to a cheap model (Nova Lite) and ask it to express that already-verifie
 answer in the question's language. We do not re-research: the facts are fixed, we
 only change the language. This is what `cache_lib/rewrite.py` does for the app,
 and it uses Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/)
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/)
 so the model returns a typed `Localized(same_language, answer)`: it reports
 whether a translation was needed and gives back the localized text, with no
 fragile string parsing.
@@ -770,7 +770,7 @@ independent), synthesizes the answer, and sets `event.cancel`, so the model neve
 plans and the agent spends **0 planning tokens** and runs **0 cycles**.
 
 Like every cache in this notebook it is a Strands
-[hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/),
+[hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/),
 so it fires inside the agent lifecycle, not in a cell after `agent()`:
 
 * On a **miss**, `AfterInvocationEvent` turns the run's tool calls into a
@@ -782,7 +782,7 @@ so it fires inside the agent lifecycle, not in a cell after `agent()`:
   and cancels the LLM.
 
 The three meta calls (extract, adapt, synthesize) use Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/),
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/),
 so they return typed, validated Pydantic objects instead of hand-parsed JSON.
 
 Templates live in their own vector index, `idx:plan` over `plan:` keys. The
