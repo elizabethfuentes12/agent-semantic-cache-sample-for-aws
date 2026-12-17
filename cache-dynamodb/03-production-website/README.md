@@ -40,6 +40,7 @@ AWS_PROFILE=<your-profile> cdk deploy  # DynamoCacheWebBackendStack
 # Frontend (production dashboard): config comes from SSM automatically
 cd ../frontend/dashboard
 bash generate_config.sh                # reads SSM + backend stack, writes config.js
+bash build.sh                          # copies page + config into dist/, the CDK asset
 cd ..
 source .venv/bin/activate && pip install -r requirements.txt
 AWS_PROFILE=<your-profile> cdk deploy DynamoCacheWebsiteStack

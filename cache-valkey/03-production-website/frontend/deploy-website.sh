@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "==> Building frontend..."
-cd ai-agent-frontend
-pnpm install
-pnpm build
-cd ..
+echo "==> Building dashboard..."
+bash dashboard/generate_config.sh
+bash dashboard/build.sh
 
 echo "==> Deploying CDK stack..."
 source .venv/bin/activate

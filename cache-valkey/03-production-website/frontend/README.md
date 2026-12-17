@@ -11,6 +11,7 @@ inventory of both Valkey stores.
 ```bash
 cd 03-production-website/frontend/dashboard
 bash generate_config.sh     # reads SSM + the backend stack, writes config.js
+bash build.sh               # copies page + config into dist/, the CDK asset
 
 cd ..
 uv venv --python 3.13 .venv && source .venv/bin/activate

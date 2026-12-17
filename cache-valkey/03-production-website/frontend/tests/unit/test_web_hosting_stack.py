@@ -1,36 +1,36 @@
 """Tests for the WebHosting construct and AiAgentWebsitePrimitiveStack.
 
 Uses CDK template assertions against the synthesized CloudFormation template.
-LocalBundler.try_bundle is mocked to avoid running the actual frontend build.
+dashboard/dist is replaced by a temporary folder with an index.html.
 """
 
-import os
 from unittest.mock import patch
 
 import pytest
 import aws_cdk as cdk
 from aws_cdk import assertions
 
+import config
 from ai_agent_website_primitive.ai_agent_website_primitive_stack import (
     AiAgentWebsitePrimitiveStack,
 )
 
 
-def _fake_try_bundle(self, output_dir, *, image, bundling_file_access=None, output_type=None):
-    """Mock bundler that creates a dummy index.html instead of running pnpm build."""
-    os.makedirs(output_dir, exist_ok=True)
-    with open(os.path.join(output_dir, "index.html"), "w") as f:
-        f.write("<html></html>")
-    return True
+@pytest.fixture(scope="module", autouse=True)
+def _website_assets(tmp_path_factory):
+    """Stand-in for dashboard/dist, which build.sh produces before synth."""
+    assets = tmp_path_factory.mktemp("dist")
+    (assets / "index.html").write_text("<html></html>")
+    with patch.object(config, "WEBSITE_ASSETS_PATH", str(assets)):
+        yield
 
 
 @pytest.fixture(scope="module")
 def template():
-    """Synthesize the stack with mocked bundler and return a Template object."""
-    with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle):
-        app = cdk.App()
-        stack = AiAgentWebsitePrimitiveStack(app, "TestStack")
-        return assertions.Template.from_stack(stack)
+    """Synthesize the stack and return a Template object."""
+    app = cdk.App()
+    stack = AiAgentWebsitePrimitiveStack(app, "TestStack")
+    return assertions.Template.from_stack(stack)
 
 
 class TestS3Bucket:
@@ -67,6 +67,23 @@ class TestS3Bucket:
         template.has_resource_properties(
             "Custom::S3AutoDeleteObjects",
             assertions.Match.any_value(),
+        )
+
+
+    def test_enforce_ssl_denies_plain_http(self, template):
+        """Requests without TLS are denied on the site bucket."""
+        template.has_resource_properties(
+            "AWS::S3::BucketPolicy",
+            {
+                "PolicyDocument": {
+                    "Statement": assertions.Match.array_with([
+                        assertions.Match.object_like({
+                            "Effect": "Deny",
+                            "Condition": {"Bool": {"aws:SecureTransport": "false"}},
+                        }),
+                    ]),
+                },
+            },
         )
 
 
@@ -289,24 +306,21 @@ class TestConstructEncapsulation:
 
     def test_web_hosting_exposes_site_bucket(self, template):
         """Assert WebHosting exposes site_bucket attribute."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle):
-            app = cdk.App()
-            stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack")
-            assert hasattr(stack.web_hosting, "site_bucket")
+        app = cdk.App()
+        stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack")
+        assert hasattr(stack.web_hosting, "site_bucket")
 
     def test_web_hosting_exposes_distribution(self, template):
         """Assert WebHosting exposes distribution attribute."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle):
-            app = cdk.App()
-            stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack2")
-            assert hasattr(stack.web_hosting, "distribution")
+        app = cdk.App()
+        stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack2")
+        assert hasattr(stack.web_hosting, "distribution")
 
     def test_web_hosting_exposes_distribution_domain_name(self, template):
         """Assert WebHosting exposes distribution_domain_name attribute."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle):
-            app = cdk.App()
-            stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack3")
-            assert hasattr(stack.web_hosting, "distribution_domain_name")
+        app = cdk.App()
+        stack = AiAgentWebsitePrimitiveStack(app, "AttrTestStack3")
+        assert hasattr(stack.web_hosting, "distribution_domain_name")
 
     def test_stack_has_create_resources_method(self):
         """Assert the stack has a create_resources() method."""
@@ -325,24 +339,21 @@ class TestErrorHandling:
 
     def test_invalid_price_class_raises_value_error(self):
         """Assert invalid PRICE_CLASS string raises ValueError."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle), \
-             patch("config.PRICE_CLASS", "INVALID"):
+        with patch("config.PRICE_CLASS", "INVALID"):
             app = cdk.App()
             with pytest.raises(ValueError, match="Invalid PRICE_CLASS"):
                 AiAgentWebsitePrimitiveStack(app, "BadPriceClassStack")
 
     def test_invalid_http_version_raises_value_error(self):
         """Assert invalid HTTP_VERSION string raises ValueError."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle), \
-             patch("config.HTTP_VERSION", "INVALID"):
+        with patch("config.HTTP_VERSION", "INVALID"):
             app = cdk.App()
             with pytest.raises(ValueError, match="Invalid HTTP_VERSION"):
                 AiAgentWebsitePrimitiveStack(app, "BadHttpVersionStack")
 
     def test_invalid_viewer_protocol_policy_raises_value_error(self):
         """Assert invalid VIEWER_PROTOCOL_POLICY string raises ValueError."""
-        with patch("webhosting.web_hosting.LocalBundler.try_bundle", _fake_try_bundle), \
-             patch("config.VIEWER_PROTOCOL_POLICY", "INVALID"):
+        with patch("config.VIEWER_PROTOCOL_POLICY", "INVALID"):
             app = cdk.App()
             with pytest.raises(ValueError, match="Invalid VIEWER_PROTOCOL_POLICY"):
                 AiAgentWebsitePrimitiveStack(app, "BadProtocolStack")
