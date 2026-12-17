@@ -12,7 +12,7 @@ One DynamoDB table with a native vector index replaces two Valkey/ElastiCache cl
 
 | Resource | Purpose |
 |----------|---------|
-| `agent-cache-dynamodb` table | Single table for all cache patterns, created via a Lambda-backed custom resource (cr.Provider) |
+| `agent-cache-dynamodb` table | Single table for all cache patterns, native `CfnTable` with a vector index |
 | `embedding-index` vector index | ANN COSINE index on `embedding` attribute, 1024 dimensions (Titan v2) |
 | `entry-type-index` GSI | Queries items by `entry_type` - for cache stats and counts |
 | `cache_inventory` Lambda | Cache stats and flush endpoint, invoked by the website backend |
@@ -20,11 +20,9 @@ One DynamoDB table with a native vector index replaces two Valkey/ElastiCache cl
 
 ---
 
-## Why a Lambda-backed custom resource instead of aws_dynamodb.Table?
+## Why a native table instead of a custom resource?
 
-[CloudFormation `AWS::DynamoDB::Table`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) does **not** support `VectorIndexes` in its properties schema. CDK's `aws_dynamodb.Table` and `TableV2` constructs therefore cannot create a vector-indexed table natively.
-
-The workaround is a Lambda-backed **custom resource** (`aws_cdk.custom_resources.Provider`) whose handler calls the `DynamoDB.CreateTable` SDK operation directly, including the `VectorIndexes` block that CloudFormation cannot express. The `GlobalSecondaryIndexes` and `TimeToLiveSpecification` are included in the same `CreateTable` call so all resources are provisioned atomically. Using a `Provider` (rather than the higher-level `AwsCustomResource`) lets the `table_creator` Lambda run a recent boto3 from the deps layer, which is required for the `VectorIndexes` parameter.
+Since aws-cdk-lib 2.279.0, [CloudFormation `AWS::DynamoDB::Table`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) accepts `VectorIndexes`. The stack uses `aws_dynamodb.CfnTable` with `vector_indexes`, a GSI and TTL in one resource. Earlier versions needed a Lambda custom resource to call `CreateTable`; it is removed. Deleting the stack deletes the table.
 
 ---
 
@@ -104,6 +102,7 @@ if int(item["ttl"]["N"]) < int(time.time()):
 
 ```bash
 cd 01-cache-layers-dynamodb
+python3.13 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 

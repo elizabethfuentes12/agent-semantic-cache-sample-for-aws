@@ -4,9 +4,8 @@ Stack name: DynamoCacheStack - does not conflict with SemanticCacheStack.
 SSM prefix: /dynamodb-cache/  - does not conflict with /semantic-cache/
 
 This stack provisions the single DynamoDB table used by all three agent caching
-patterns (response cache, plan templates, tool result cache).  The table is
-created via AwsCustomResource because CloudFormation does not support
-VectorIndexes natively.
+patterns (response cache, plan templates, tool result cache), with a native
+vector index.
 
 Downstream stack 02-production-agent reads table coordinates, model IDs and
 the Duffel secret ARN from SSM, so this track needs no Valkey stack.
@@ -35,11 +34,8 @@ class CacheLayersDynamodbStack(Stack):
         account, region = stk.account, stk.region
 
         # ── Constructs ────────────────────────────────────────────────────────
-        # Lambdas must be instantiated first so table_creator_fn can be passed
-        # to Tables - the table creator Lambda carries the deps layer with
-        # boto3 1.43.72 which supports VectorIndexes in CreateTable.
         fn = Lambdas(self, "Fn")
-        tbl = Tables(self, "Tbl", table_creator_fn=fn.table_creator)
+        tbl = Tables(self, "Tbl")
 
         # ── Wire: env vars ────────────────────────────────────────────────────
         fn.cache_inventory.add_environment("TABLE_NAME", tbl.table_name)

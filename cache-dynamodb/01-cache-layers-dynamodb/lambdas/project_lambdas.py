@@ -26,18 +26,3 @@ class Lambdas(Construct):
             layers=[lay.deps],
             **BASE_LAMBDA_CONFIG,
         )
-
-        # table_creator uses a 5-min timeout — CreateTable + waiter can take ~30s
-        self.table_creator = aws_lambda.Function(
-            self,
-            "table-creator",
-            description="Custom Resource handler: creates DynamoDB table with VectorIndexes (requires boto3 1.43.72+)",
-            handler="lambda_function.lambda_handler",
-            code=aws_lambda.Code.from_asset("./lambdas/code/table_creator"),
-            layers=[lay.deps],
-            timeout=Duration.seconds(300),
-            memory_size=256,
-            tracing=aws_lambda.Tracing.ACTIVE,
-            architecture=aws_lambda.Architecture.ARM_64,
-            runtime=aws_lambda.Runtime.PYTHON_3_13,
-        )

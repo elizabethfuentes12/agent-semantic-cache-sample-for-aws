@@ -57,3 +57,15 @@ def test_owns_duffel_secret():
         "Name": "dynamodb-cache/duffel-api-key",
         "SecretString": "REPLACE_ME",
     })
+
+
+def test_creates_vector_table_natively():
+    """The cache table is a native DynamoDB table with a vector index and TTL, deleted with the stack."""
+    template = _template()
+    template.resource_count_is("AWS::CloudFormation::CustomResource", 0)
+    template.has_resource("AWS::DynamoDB::Table", {"DeletionPolicy": "Delete"})
+    template.has_resource_properties("AWS::DynamoDB::Table", {
+        "TableName": "agent-cache-dynamodb",
+        "VectorIndexes": [assertions.Match.object_like({"IndexName": "embedding-index", "Dimensions": 1024})],
+        "TimeToLiveSpecification": {"AttributeName": "ttl", "Enabled": True},
+    })
