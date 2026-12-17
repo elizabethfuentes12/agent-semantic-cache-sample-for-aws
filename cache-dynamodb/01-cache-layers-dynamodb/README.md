@@ -22,7 +22,7 @@ One DynamoDB table with a native vector index replaces two Valkey/ElastiCache cl
 
 ## Why a native table instead of a custom resource?
 
-Since aws-cdk-lib 2.279.0, [CloudFormation `AWS::DynamoDB::Table`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) accepts `VectorIndexes`. The stack uses `aws_dynamodb.CfnTable` with `vector_indexes`, a GSI and TTL in one resource. Earlier versions needed a Lambda custom resource to call `CreateTable`; it is removed. Deleting the stack deletes the table.
+Since aws-cdk-lib 2.279.0, [CloudFormation `AWS::DynamoDB::Table`](https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-dynamodb-table.html) accepts `VectorIndexes`. The stack uses `aws_dynamodb.CfnTable` with `vector_indexes`, a GSI and TTL in one resource. Earlier versions needed a Lambda custom resource to call `CreateTable`; it is removed. Deleting the stack deletes the table.
 
 ---
 
@@ -77,7 +77,7 @@ ddb.put_item(Item={
 
 ## TTL caveat for volatile data
 
-DynamoDB TTL (Time To Live) deletion is **eventually consistent**: AWS deletes expired items ["typically within a few days after their expiration"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), so an expired item can still come back from a read. This stack only creates the table; the agent tracks that read it re-check the stored `ttl` on every `GetItem`, which matters most for the `search_flights` tool cache (5-minute TTL). The check is in [`local/cache_lib/caches.py`](../local/cache_lib/caches.py) and [`02-production-agent/agent_files/dynamodb_cache.py`](../02-production-agent/agent_files/dynamodb_cache.py):
+DynamoDB TTL (Time To Live) deletion is **eventually consistent**: AWS deletes expired items ["typically within a few days after their expiration"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html), so an expired item can still come back from a read. This stack only creates the table; the agent tracks that read it re-check the stored `ttl` on every `GetItem`, which matters most for the `search_flights` tool cache (5-minute TTL). The check is in [`local/cache_lib/caches.py`](../local/cache_lib/caches.py) and [`02-production-agent/agent_files/dynamodb_cache.py`](../02-production-agent/agent_files/dynamodb_cache.py):
 
 ```python
 item = ddb.get_item(...)["Item"]
@@ -140,7 +140,7 @@ The `cache_inventory` Lambda accepts:
 No. The vector index config (`Dimensions`, `DistanceFunction`) is immutable once the table is created. To change dimensions you must redeploy the stack (destroy + recreate).
 
 **Why is `BillingMode` required to be `PAY_PER_REQUEST`?**
-[DynamoDB vector indexes only work with on-demand capacity](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). Provisioned capacity is not supported.
+[DynamoDB vector indexes only work with on-demand capacity](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html). Provisioned capacity is not supported.
 
 **What is the `entry-type-index` GSI for?**
 `search_vectors` can filter by `entry_type` inline, but the GSI is needed for regular DynamoDB `Query` operations - counting entries per type for cache stats.
@@ -149,9 +149,9 @@ No. The vector index config (`Dimensions`, `DistanceFunction`) is immutable once
 
 ## References
 
-- [DynamoDB Vector Search docs](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [DynamoDB Vector Search requirements](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [AWS CDK Custom Resources (Provider)](https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.custom_resources/Provider.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [DynamoDB Vector Search docs](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html)
+- [DynamoDB Vector Search requirements](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html)
+- [AWS CDK Custom Resources (Provider)](https://docs.aws.amazon.com/cdk/api/v2/python/aws_cdk.custom_resources/Provider.html)
 
 ---
 

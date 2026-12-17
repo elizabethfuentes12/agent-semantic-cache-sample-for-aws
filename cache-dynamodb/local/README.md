@@ -2,7 +2,7 @@
 
 A no-CDK, no-SSM, no-VPC version of the DynamoDB cache demo that runs locally.
 You create one DynamoDB table straight from a Jupyter notebook, cache a
-[Strands](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[Strands](https://strandsagents.com/)
 travel agent with three hooks, and then play with it in a Streamlit chat. It is the
 same pattern as the full [`cache-dynamodb/`](../README.md) track, stripped down so
 it is easy to read, run, and teach from.
@@ -38,7 +38,7 @@ hit would return the English answer to a Spanish question.
 
 `cache_lib/rewrite.py` fixes only the language of the answer on such a hit, using
 one call to a cheap model (Nova Lite) with Strands
-[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/):
 the model returns a typed `Localized(same_language, answer)`, translating only
 when the languages differ and reporting `same_language=true` otherwise. It fails
 open: any error returns the cached answer unchanged.
@@ -123,7 +123,7 @@ local/
 | Requirement | Details |
 |---|---|
 | AWS credentials | `aws configure`, with DynamoDB and Bedrock permissions |
-| Bedrock model access | Amazon Nova Lite and Titan Text Embeddings V2 enabled in your region (default `us-east-1`), see the [model access console](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
+| Bedrock model access | Amazon Nova Lite and Titan Text Embeddings V2 enabled in your region (default `us-east-1`), see the [model access console](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html) |
 | Python 3.11+ | |
 | boto3 >= 1.43.72 | Required for DynamoDB vector search. It is pinned in `requirements.txt` |
 | Duffel key (optional) | Free sandbox key from [duffel.com](https://duffel.com) for the flight tool. The other three tools need no key |
@@ -229,9 +229,9 @@ with a cryptic error.
 Bedrock is the model provider here, through `BedrockModel`. Strands supports
 others, so you can swap it without touching the tools or the hooks: only the two
 lines that build the model change. See
-[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/),
+[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/),
+and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/).
 The embeddings still come from Titan, which is what decides cache hits, so the
 model provider and the embedding provider are independent choices.
 

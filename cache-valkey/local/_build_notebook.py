@@ -25,13 +25,13 @@ md("""# Cache a Strands agent with hooks, on local Valkey
 
 This is a hands-on tutorial. By the end you will have built, in plain Python:
 
-1. a travel agent with [Strands Agents](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) and [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), backed by a local [Valkey](https://valkey.io/) with vector search,
+1. a travel agent with [Strands Agents](https://strandsagents.com/) and [Amazon Bedrock](https://aws.amazon.com/bedrock/),
+2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/), backed by a local [Valkey](https://valkey.io/) with vector search,
 3. proof that repeated or similar questions come back for zero tokens.
 
 The difference from the DynamoDB version is where the cache lives: here it runs
 in a Valkey container on your machine, with no
-[Amazon ElastiCache](https://aws.amazon.com/elasticache/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[Amazon ElastiCache](https://aws.amazon.com/elasticache/)
 and no VPC. Only the cache is local; the embeddings and the model are real calls
 to Amazon Bedrock. The two caches are both hooks on one agent, so there is no
 wrapper code around it.
@@ -43,7 +43,7 @@ ships. Plain `valkey/valkey` does not have it.
 ### What you need
 
 * [Docker](https://www.docker.com/) running (or [colima](https://github.com/abiosoft/colima)). If Docker Desktop asks you to sign in with an organization, run `colima start` instead.
-* AWS credentials with Bedrock access, and the models [Amazon Nova Lite](https://aws.amazon.com/ai/generative-ai/nova/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) and [Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) enabled in your region (default `us-east-1`).
+* AWS credentials with Bedrock access, and the models [Amazon Nova Lite](https://aws.amazon.com/ai/generative-ai/nova/) and [Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html) enabled in your region (default `us-east-1`).
 * Optional: a [Duffel](https://duffel.com) sandbox key for the flight tool.
 """)
 
@@ -160,7 +160,7 @@ md("""## 5. Create the Strands agent
 
 A Strands `Agent` needs a model provider and, optionally, a system prompt and
 tools. The provider is
-[Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[Amazon Bedrock](https://aws.amazon.com/bedrock/)
 through `BedrockModel`, pointed at Nova Lite. No cache yet.""")
 code('''from strands import Agent
 from strands.models import BedrockModel
@@ -186,7 +186,7 @@ md("""### Using a different model provider
 Bedrock is just the model provider. Strands supports others, so you can swap it
 without touching the agent, the tools, or the caches. Only the two lines that
 build `model` change. For example, with
-[OpenAI](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[OpenAI](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/openai/):
 
 ```python
 from strands.models.openai import OpenAIModel
@@ -196,8 +196,8 @@ agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 
 Strands also ships providers for
-[Anthropic](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-and [Ollama](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[Anthropic](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/anthropic/)
+and [Ollama](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/ollama/).
 The embeddings still come from Titan, which is what decides cache hits.""")
 
 # ---------------------------------------------------------------------------
@@ -217,7 +217,7 @@ input is skipped.
 Strands turns it on for you with one parameter:
 `BedrockModel(..., cache_config=CacheConfig(strategy="auto"))`, which appends a
 cache point at the end of the static system prompt on every request
-([Strands docs](https://strandsagents.com/docs/user-guide/concepts/model-providers/amazon-bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)).
+([Strands docs](https://strandsagents.com/docs/user-guide/concepts/model-providers/amazon-bedrock/)).
 Two caveats decide whether you see a hit: it needs a model that supports it
 (Anthropic Claude and OpenAI GPT-5.6 support the explicit cache points Strands
 uses; Amazon Nova does implicit caching only, so `cache_config` is a no-op on
@@ -266,7 +266,7 @@ cache). They stack with prompt caching; they do not replace it.""")
 # ---------------------------------------------------------------------------
 md("""## 6. Three caches, three Strands hooks
 
-A [hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+A [hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/)
 is a callback you register for a point in the agent's lifecycle. The caches live
 inside the agent loop through these events, so the model never sees them: from
 its point of view it just asks questions and calls tools. Each cache saves
@@ -682,7 +682,7 @@ one call to a cheap model (Nova Lite) and ask it to express that already-verifie
 answer in the question's language. We do not re-research: the facts are fixed, we
 only change the language. This is what `cache_lib/rewrite.py` does for the app,
 and it uses Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/)
 so the model returns a typed `Localized(same_language, answer)`: it reports
 whether a translation was needed and gives back the localized text, with no
 fragile string parsing.
@@ -770,7 +770,7 @@ independent), synthesizes the answer, and sets `event.cancel`, so the model neve
 plans and the agent spends **0 planning tokens** and runs **0 cycles**.
 
 Like every cache in this notebook it is a Strands
-[hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/),
 so it fires inside the agent lifecycle, not in a cell after `agent()`:
 
 * On a **miss**, `AfterInvocationEvent` turns the run's tool calls into a
@@ -782,7 +782,7 @@ so it fires inside the agent lifecycle, not in a cell after `agent()`:
   and cancels the LLM.
 
 The three meta calls (extract, adapt, synthesize) use Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/),
 so they return typed, validated Pydantic objects instead of hand-parsed JSON.
 
 Templates live in their own vector index, `idx:plan` over `plan:` keys. The
@@ -1147,9 +1147,9 @@ run it through a check and skip or redact anything that should not be shared.
 The same Strands hooks this notebook uses for caching (`AfterInvocationEvent`
 for the answer, `AfterToolCallEvent` for tool results) are the natural place to
 add that check, for example with [Amazon Comprehend PII
-detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html)
 or [Amazon Bedrock Guardrails sensitive-information
-filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html).
 Partition the cache per tenant (a TAG on the index) the moment answers can
 depend on who is asking.
 

@@ -1,6 +1,6 @@
 # Strands Agents on AgentCore Runtime with DynamoDB Cache: No VPC, Serverless
 
-Two Strands travel agents deployed on [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) using DynamoDB as the cache backend. Identical agent logic to the Valkey variant - only the cache infrastructure changes. No VPC attachment, no ElastiCache clusters, no SSL configuration.
+Two Strands travel agents deployed on [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/) using DynamoDB as the cache backend. Identical agent logic to the Valkey variant - only the cache infrastructure changes. No VPC attachment, no ElastiCache clusters, no SSL configuration.
 
 ![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Strands](https://img.shields.io/badge/Strands_Agents-latest-green)
@@ -151,9 +151,9 @@ DynamoDB TTL (Time To Live) deletion is eventually consistent. The `ToolResultCa
 
 ## References
 
-- [Strands Agents Hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [AgentCore Runtime](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore-runtime.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [DynamoDB SearchVectors API](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Strands Agents Hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/)
+- [AgentCore Runtime](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore-runtime.html)
+- [DynamoDB SearchVectors API](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html)
 - Plan Template Cache - arXiv:2506.14852
 
 ---

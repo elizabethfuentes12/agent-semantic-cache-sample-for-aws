@@ -25,8 +25,8 @@ md("""# Cache a Strands agent with hooks, on DynamoDB
 
 This is a hands-on tutorial. By the end you will have built, in plain Python:
 
-1. a travel agent with [Strands Agents](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) and [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), backed by [Amazon DynamoDB](https://aws.amazon.com/dynamodb/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) [vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+1. a travel agent with [Strands Agents](https://strandsagents.com/) and [Amazon Bedrock](https://aws.amazon.com/bedrock/),
+2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/), backed by [Amazon DynamoDB](https://aws.amazon.com/dynamodb/) [vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html),
 3. proof that repeated or similar questions come back for zero tokens.
 
 The two caches are both hooks on one agent. There is no wrapper code around the
@@ -40,7 +40,7 @@ other folders. This one stays simple on purpose.
 ### What you need
 
 * AWS credentials with access to DynamoDB and Bedrock (`aws configure`).
-* Bedrock access to two models in your region (default `us-east-1`): [Amazon Nova Lite](https://aws.amazon.com/ai/generative-ai/nova/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (answers) and [Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (turns text into vectors).
+* Bedrock access to two models in your region (default `us-east-1`): [Amazon Nova Lite](https://aws.amazon.com/ai/generative-ai/nova/) (answers) and [Titan Text Embeddings V2](https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html) (turns text into vectors).
 * `boto3 1.43.72` or newer, which is what added DynamoDB vector search. It is in `requirements.txt`.
 * Optional: a [Duffel](https://duffel.com) sandbox key for the flight tool. The other tools need no key.
 """)
@@ -135,7 +135,7 @@ md("""## 4. Create the Strands agent
 
 A Strands `Agent` needs a model provider and, optionally, a system prompt and a
 list of tools. Here the provider is
-[Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[Amazon Bedrock](https://aws.amazon.com/bedrock/)
 through `BedrockModel`, pointed at Nova Lite. Calling the agent runs the loop:
 the model decides which tools to call, calls them, reads the results, and writes
 an answer. No cache yet.""")
@@ -163,7 +163,7 @@ md("""### Using a different model provider
 Bedrock is just the model provider. Strands supports others, so you can swap it
 without touching the agent, the tools, or the caches. Only the two lines that
 build `model` change. For example, to use
-[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/):
 
 ```python
 from strands.models.openai import OpenAIModel
@@ -173,8 +173,8 @@ agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 
 Strands also ships providers for
-[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/)
+and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/).
 The embeddings still come from Titan, and that is what decides cache hits. The
 model provider and the embedding provider are independent choices.""")
 
@@ -195,7 +195,7 @@ input is skipped.
 Strands turns it on for you with one parameter:
 `BedrockModel(..., cache_config=CacheConfig(strategy="auto"))`, which appends a
 cache point at the end of the static system prompt on every request
-([Strands docs](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)).
+([Strands docs](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/)).
 Two caveats decide whether you see a hit: it needs a model that supports it
 (Anthropic Claude and OpenAI GPT-5.6 support the explicit cache points Strands
 uses; Amazon Nova does implicit caching only, so `cache_config` is a no-op on
@@ -303,7 +303,7 @@ print(create_cache_table())''')
 # ---------------------------------------------------------------------------
 md("""## 6. Three caches, three Strands hooks
 
-A [hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+A [hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/)
 is a callback you register for a point in the agent's lifecycle. The caches live
 inside the agent loop through these events, so the model never sees them: from
 its point of view it just asks questions and calls tools. Each cache saves
@@ -442,7 +442,7 @@ and its arguments. It fires on every tool call:
 * `AfterToolCallEvent`: store a fresh result, and record the call in the shared trajectory (in `invocation_state`) so the reasoning cache can save it.
 
 Trust the TTL to clean up, never to be correct. DynamoDB deletes expired items on
-its own schedule, [\"typically within a few days after their expiration\"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+its own schedule, [\"typically within a few days after their expiration\"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html),
 so `serve()` compares the stored TTL against the clock and treats an expired item
 as a miss even when the item comes back in the response.
 
@@ -711,7 +711,7 @@ one call to a cheap model (Nova Lite) and ask it to express that already-verifie
 answer in the question's language. We do not re-research: the facts are fixed, we
 only change the language. This is what `cache_lib/rewrite.py` does for the app,
 and it uses Strands
-[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/)
 so the model returns a typed `Localized(same_language, answer)`: it reports
 whether a translation was needed and gives back the localized text, with no
 fragile string parsing.
@@ -805,7 +805,7 @@ the exact calls. A template is an `intent` (what kind of task this is), a set of
 and a new question of the same kind reuses it with no planning at all.
 
 Like the three core caches, it is a Strands
-[hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/),
 so the caching fires inside the agent lifecycle. On a **hit** the planning loop
 is skipped entirely: `BeforeInvocationEvent` fills the template's slots from the
 new question, runs the known tools **directly** (independent ones in parallel),
@@ -817,7 +817,7 @@ the run's tool trajectory into a `PlanTemplate` with a stronger model and stores
 it. The write path lives in the hook, not in a cell.
 
 Both meta steps use Strands
-[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/):
 extraction returns a typed, validated `PlanTemplate` and adaptation returns an
 `AdaptedSlots`, so there is no fragile JSON parsing on our side.
 
@@ -1191,9 +1191,9 @@ run it through a check and skip or redact anything that should not be shared.
 The same Strands hooks this notebook uses for caching (`AfterInvocationEvent`
 for the answer, `AfterToolCallEvent` for tool results) are the natural place to
 add that check, for example with [Amazon Comprehend PII
-detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html)
 or [Amazon Bedrock Guardrails sensitive-information
-filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html).
 Partition the cache per tenant (a TAG on the index) the moment answers can
 depend on who is asking.
 

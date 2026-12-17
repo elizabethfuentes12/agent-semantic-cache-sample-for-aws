@@ -11,6 +11,7 @@ Sample: semantic caching of LLM agent reasoning for Strands agents on Amazon Bed
 ## Commands
 - Package the agent (ARM64, no Docker): `bash create_deployment_package.sh` in `02-production-agent` (needs `uv`).
 - Tests (dynamodb): `cd 01-cache-layers-dynamodb && python -m pytest`; in `02-production-agent`: `uv venv --python 3.13 .venv && uv pip install -r requirements.txt -r requirements-dev.txt && python -m pytest tests` (bare `pytest` also collects vendored `deployment_package/` tests).
+- Tests (dynamodb website): in `03-production-website/backend` and `03-production-website/frontend`: `uv pip install -r requirements.txt -r requirements-dev.txt && python -m pytest tests/unit` (run from that folder).
 - Synth/deploy: `cdk synth` / `cdk deploy`. Deploy 01 before 02. Valkey 02 fails to synth without the SSM parameters of its stack 01.
 - Deploy 01 (dynamodb): install the ARM64 boto3 layer first (see its README).
 

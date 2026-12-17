@@ -8,16 +8,16 @@ Strands agent: a **semantic response cache** (repeated questions cost 0 tokens)
 and an **in-loop reasoning cache** (new-but-similar questions skip exploration
 cycles and tool executions). It ships them on **two backends** you pick by
 workload: in-memory
-[Amazon ElastiCache for Valkey](https://aws.amazon.com/elasticache/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[Amazon ElastiCache for Valkey](https://aws.amazon.com/elasticache/)
 and serverless
-[Amazon DynamoDB vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[Amazon DynamoDB vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html).
 AWS's published benchmark for semantic caching reports up to
-[86% cost savings and 88% latency reduction](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-overview.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[86% cost savings and 88% latency reduction](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-overview.html).
 
 This sample works with Amazon Bedrock, Amazon ElastiCache for Valkey, and Amazon
 DynamoDB.
 
-> 💡 Built on [Strands Agents](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+> 💡 Built on [Strands Agents](https://strandsagents.com/).
 > Semantic caching is a general agent pattern and carries over to other agent frameworks.
 
 > ⚠️ **This is a demo, not production code.** Everything here is meant to teach
@@ -102,13 +102,13 @@ match its output.
 ## What are the prerequisites?
 
 **Start here: an AWS account and credentials.** If you do not have an account,
-[create a free one](https://aws.amazon.com/free/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) and set up credentials with
-`aws configure` ([how to get access keys](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)).
+[create a free one](https://aws.amazon.com/free/) and set up credentials with
+`aws configure` ([how to get access keys](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html)).
 
 | Requirement | Needed for | Details |
 |-------------|-----------|---------|
-| AWS account + credentials | Everything | [Create an account](https://aws.amazon.com/free/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), then `aws configure` |
-| Bedrock model access | Everything | Enable Amazon Nova Lite + Titan Text Embeddings V2 in `us-east-1` from the [model access console](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). It is a checkbox, not code |
+| AWS account + credentials | Everything | [Create an account](https://aws.amazon.com/free/), then `aws configure` |
+| Bedrock model access | Everything | Enable Amazon Nova Lite + Titan Text Embeddings V2 in `us-east-1` from the [model access console](https://docs.aws.amazon.com/bedrock/latest/userguide/model-access.html). It is a checkbox, not code |
 | Python 3.11+ | The local notebooks | `pip install -r requirements.txt` in either `local/` folder |
 | Python 3.13 + [uv](https://docs.astral.sh/uv/), Node.js 22+ with the CDK CLI | Production CDK stacks | See each track's README for the full deploy steps |
 
@@ -118,7 +118,7 @@ match its output.
 
 ## Which model provider? (you are not tied to Bedrock)
 
-The agent runs on [Strands Agents](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+The agent runs on [Strands Agents](https://strandsagents.com/),
 which is model-provider agnostic: swapping the provider is two lines and touches
 nothing else (not the tools, not the hooks, not the cache).
 
@@ -131,10 +131,10 @@ agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 
 Strands ships providers for
-[Amazon Bedrock](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-[Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[Amazon Bedrock](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/),
+[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/),
+[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/),
+[Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/),
 and more. One thing stays on Bedrock in this sample: the **embeddings** (Titan
 Text Embeddings V2), because the embedding is what decides a cache hit. The
 generation model and the embedding model are independent choices.
@@ -173,9 +173,9 @@ cached and replayed. Before taking this pattern to production:
   Content](https://dev.to/aws/how-to-stop-prompt-injection-in-ai-agents-that-read-untrusted-content-2j53).
 - **Detect PII (Personally Identifiable Information) at the cache boundary**
   with a write-path hook: run entries through [Amazon Comprehend PII
-  detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+  detection](https://docs.aws.amazon.com/comprehend/latest/dg/how-pii.html)
   or [Amazon Bedrock Guardrails sensitive-information
-  filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+  filters](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-sensitive-filters.html)
   and skip caching (or redact) anything flagged.
 - **Partition the cache per tenant/user** the moment answers can depend on who
   is asking.
@@ -224,11 +224,11 @@ track for spiky traffic with no infrastructure to manage.
 
 ## References
 
-- [Semantic caching with ElastiCache (AWS documentation)](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-overview.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Amazon DynamoDB vector search (AWS documentation)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Vector search for Amazon ElastiCache announcement](https://aws.amazon.com/blogs/database/announcing-vector-search-for-amazon-elasticache/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Strands Agents hooks documentation](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Well-Architected Agentic AI Lens: agent caching layers](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf03-bp04.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [Semantic caching with ElastiCache (AWS documentation)](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/semantic-caching-overview.html)
+- [Amazon DynamoDB vector search (AWS documentation)](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html)
+- [Vector search for Amazon ElastiCache announcement](https://aws.amazon.com/blogs/database/announcing-vector-search-for-amazon-elasticache/)
+- [Strands Agents hooks documentation](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/)
+- [Well-Architected Agentic AI Lens: agent caching layers](https://docs.aws.amazon.com/wellarchitected/latest/agentic-ai-lens/agentperf03-bp04.html)
 - [Valkey project](https://valkey.io/)
 
 ---
@@ -241,7 +241,7 @@ Contributions are welcome! See [CONTRIBUTING](CONTRIBUTING.md) for more informat
 
 ## Security
 
-If you discover a potential security issue in this project, notify AWS/Amazon Security via the [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). Please do **not** create a public GitHub issue.
+If you discover a potential security issue in this project, notify AWS/Amazon Security via the [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/). Please do **not** create a public GitHub issue.
 
 ---
 

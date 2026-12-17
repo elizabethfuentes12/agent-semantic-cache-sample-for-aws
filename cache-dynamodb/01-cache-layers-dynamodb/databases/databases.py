@@ -12,8 +12,8 @@ Items without an embedding attribute are stored normally and never appear in
 search_vectors results.
 
 Sources:
-  https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el
-  https://docs.aws.amazon.com/boto3/latest/reference/services/dynamodb/client/search_vectors.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el
+  https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html
+  https://docs.aws.amazon.com/boto3/latest/reference/services/dynamodb/client/search_vectors.html
 """
 
 import aws_cdk as cdk

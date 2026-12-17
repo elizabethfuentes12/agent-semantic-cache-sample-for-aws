@@ -14,8 +14,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-# Fake 12-digit account for ARN validation; a computed value, not a real account ID.
-ACCOUNT = "1" * 12
+# Placeholder account segment; not an AWS account ID.
+ACCOUNT = "account-id"
 
 # ---------------------------------------------------------------------------
 # Mock boto3 before importing agent_core_service, since the module calls

@@ -1,6 +1,6 @@
 # Stop Paying for Repeated LLM Calls: In-Memory Cache on ElastiCache for Valkey
 
-Stop overpaying for repeated LLM (Large Language Model) inference by caching agent answers, tool results, and reasoning plans in [Amazon ElastiCache for Valkey](https://aws.amazon.com/elasticache/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), the in-memory track of this sample. The cache sits in the hot path of every request, so the lookup cost must stay negligible: Valkey's native vector search (`FT.*`) delivers sub-millisecond KNN (k-nearest-neighbors) lookups from a node-based cluster, with an ElastiCache Serverless store for the exact-match tool cache.
+Stop overpaying for repeated LLM (Large Language Model) inference by caching agent answers, tool results, and reasoning plans in [Amazon ElastiCache for Valkey](https://aws.amazon.com/elasticache/), the in-memory track of this sample. The cache sits in the hot path of every request, so the lookup cost must stay negligible: Valkey's native vector search (`FT.*`) delivers sub-millisecond KNN (k-nearest-neighbors) lookups from a node-based cluster, with an ElastiCache Serverless store for the exact-match tool cache.
 
 This is the **Valkey variant**. The agent logic, tools, and web UI are identical to the [DynamoDB variant](../cache-dynamodb/README.md); only the cache infrastructure and the reasoning-reuse mechanism change. Pick this track when you already run inside a VPC (Virtual Private Cloud) and want the lowest-latency cache in a sustained-traffic hot path; pick the [DynamoDB track](../cache-dynamodb/README.md) for spiky traffic with no idle compute cost and no VPC. It is a "which matches your workload" choice, not a "which is better" one.
 
@@ -75,7 +75,7 @@ cached context). That single difference drives everything else:
 | Hits when | The same question is asked again (paraphrased or cross-language) | A new question resembles a past one |
 | What is saved | Up to 100% of the invocation | Deliberation cycles + tool executions (40% to 85%) |
 | Prompt sensitivity | Stale-prompt entries are rewritten, then self-healed | None. Answers are always generated under the current prompt |
-| Strands mechanism | Wrapper around the invocation | [`BeforeInvocationEvent.messages`](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) (plan hint) + `BeforeToolCallEvent.selected_tool` (tool swap) |
+| Strands mechanism | Wrapper around the invocation | [`BeforeInvocationEvent.messages`](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/) (plan hint) + `BeforeToolCallEvent.selected_tool` (tool swap) |
 | Measured | 0 tokens / 127 ms on verbatim hits | 4,035 tokens saved on a warm run (58%) |
 
 ### Demo 01 flow: query-level cache (serve verbatim or rewrite)
@@ -154,7 +154,7 @@ Deploy in numeric order; each stack reads what it needs from SSM Parameter Store
 (`/semantic-cache/*`), with no hardcoded endpoints anywhere. Prerequisites are in
 the [root README](../README.md#what-are-the-prerequisites); the production stacks
 additionally need Python 3.13 + [uv](https://docs.astral.sh/uv/) and Node.js 22+
-with the CDK CLI on a [CDK-bootstrapped account](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+with the CDK CLI on a [CDK-bootstrapped account](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping.html).
 
 > ⚠️ **The flight tool needs `DUFFEL_API_KEY` exported BEFORE `cdk deploy`**
 > (free sandbox key from [Duffel](https://duffel.com)). Without it,
@@ -251,7 +251,7 @@ tool-execution savings are stable (~86% to 100%).
 ## Key implementation details
 
 - **Vector search runs on node-based Valkey 8.2+**: AWS documents
-  [search availability](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/search-features-limits.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+  [search availability](https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/search-features-limits.html)
   on node-based clusters, with no serverless entry. This stack deploys Valkey 9.0
   on `cache.t4g.small`.
 - **Burstable nodes need a memory reserve for search**: the stack sets
@@ -278,17 +278,17 @@ these numbers drift.
 
 | Service | What this demo uses | Approx. cost | Pricing page |
 |---------|--------------------|--------------|--------------|
-| ElastiCache for Valkey (node-based) | 1× `cache.t4g.small` | ~$0.0256/hour (~$19/month) | [ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| ElastiCache Serverless (Valkey) | Tool cache, ~100 MB floor | ~$6/month minimum + per-request ECPUs | [ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| NAT Gateway | 1× (agent tools call public APIs) | ~$0.045/hour + $0.045/GB (~$33/month) | [VPC pricing](https://aws.amazon.com/vpc/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| VPC interface endpoint | 1× bedrock-runtime, 2 AZs | ~$0.02/hour (~$15/month) | [PrivateLink pricing](https://aws.amazon.com/privatelink/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| Bedrock AgentCore Runtime | Per-second CPU/memory while a session is active; idle sessions time out at 15 min | Cents at demo volume | [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| Amazon Bedrock (Nova Lite + Titan Embeddings V2) | Agent generations and embeddings | Nova Lite $0.06/$0.24 per 1M input/output tokens; Titan V2 $0.02/1M. Cents at demo volume | [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| AWS Lambda | 2 test agents + 4 website Lambdas, ARM64 | Free tier covers demo volume | [Lambda pricing](https://aws.amazon.com/lambda/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| AWS AppSync Events | WebSocket connections + events | $1.00/million events; cents at demo volume | [AppSync pricing](https://aws.amazon.com/appsync/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| Amazon Cognito | User pool, a handful of users | Free tier (50k MAUs) | [Cognito pricing](https://aws.amazon.com/cognito/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| Amazon DynamoDB | Chat history, on-demand | Cents at demo volume | [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
-| Amazon CloudFront + S3 | Dashboard hosting | Free tier covers demo volume | [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) |
+| ElastiCache for Valkey (node-based) | 1× `cache.t4g.small` | ~$0.0256/hour (~$19/month) | [ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/) |
+| ElastiCache Serverless (Valkey) | Tool cache, ~100 MB floor | ~$6/month minimum + per-request ECPUs | [ElastiCache pricing](https://aws.amazon.com/elasticache/pricing/) |
+| NAT Gateway | 1× (agent tools call public APIs) | ~$0.045/hour + $0.045/GB (~$33/month) | [VPC pricing](https://aws.amazon.com/vpc/pricing/) |
+| VPC interface endpoint | 1× bedrock-runtime, 2 AZs | ~$0.02/hour (~$15/month) | [PrivateLink pricing](https://aws.amazon.com/privatelink/pricing/) |
+| Bedrock AgentCore Runtime | Per-second CPU/memory while a session is active; idle sessions time out at 15 min | Cents at demo volume | [AgentCore pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) |
+| Amazon Bedrock (Nova Lite + Titan Embeddings V2) | Agent generations and embeddings | Nova Lite $0.06/$0.24 per 1M input/output tokens; Titan V2 $0.02/1M. Cents at demo volume | [Bedrock pricing](https://aws.amazon.com/bedrock/pricing/) |
+| AWS Lambda | 2 test agents + 4 website Lambdas, ARM64 | Free tier covers demo volume | [Lambda pricing](https://aws.amazon.com/lambda/pricing/) |
+| AWS AppSync Events | WebSocket connections + events | $1.00/million events; cents at demo volume | [AppSync pricing](https://aws.amazon.com/appsync/pricing/) |
+| Amazon Cognito | User pool, a handful of users | Free tier (50k MAUs) | [Cognito pricing](https://aws.amazon.com/cognito/pricing/) |
+| Amazon DynamoDB | Chat history, on-demand | Cents at demo volume | [DynamoDB pricing](https://aws.amazon.com/dynamodb/pricing/) |
+| Amazon CloudFront + S3 | Dashboard hosting | Free tier covers demo volume | [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/) |
 
 **Ballpark total: about $2.60/day (~$78/month) if left running**, dominated by
 the three always-on pieces: NAT Gateway, the Valkey node, and the VPC endpoint.
@@ -344,7 +344,7 @@ Contributions are welcome! See [CONTRIBUTING](../CONTRIBUTING.md) for more infor
 
 ## Security
 
-If you discover a potential security issue in this project, notify AWS/Amazon Security via the [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el). Please do **not** create a public GitHub issue.
+If you discover a potential security issue in this project, notify AWS/Amazon Security via the [vulnerability reporting page](http://aws.amazon.com/security/vulnerability-reporting/). Please do **not** create a public GitHub issue.
 
 ---
 

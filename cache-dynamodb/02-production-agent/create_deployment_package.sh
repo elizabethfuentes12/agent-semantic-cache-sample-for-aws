@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Create deployment package for AgentCore Runtime (code-based deploy)
-# https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el
+# https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-code-deploy.html
 set -euo pipefail
 
 cd agent_files || exit 1

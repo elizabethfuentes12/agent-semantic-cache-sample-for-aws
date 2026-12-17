@@ -2,7 +2,7 @@
 
 The stack-01 travel agent, promoted to production: two Strands Agents runtimes
 (the production agent plus the plan-cache agent) running
-inside [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+inside [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/)
 with **direct VPC access to both Valkey cache stores**. Everything deploys with
 CDK (Cloud Development Kit); all cross-stack values arrive via SSM Parameter Store.
 

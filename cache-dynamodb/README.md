@@ -70,7 +70,7 @@ Items without an `embedding` attribute are never indexed in the vector index. Al
 
 ## What is `search_vectors`?
 
-[Amazon DynamoDB vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) is a native DynamoDB feature ([generally available since August 2026](https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-dynamodb-vector-search/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)) that performs approximate nearest-neighbor (ANN) search on a vector attribute:
+[Amazon DynamoDB vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html) is a native DynamoDB feature ([generally available since August 2026](https://aws.amazon.com/about-aws/whats-new/2026/08/amazon-dynamodb-vector-search/)) that performs approximate nearest-neighbor (ANN) search on a vector attribute:
 
 ```python
 response = client.search_vectors(
@@ -85,14 +85,14 @@ response = client.search_vectors(
 similarity = 1.0 - (response["SearchResults"][0]["Score"] / 2.0)
 ```
 
-Before designing around the vector index, read [Requirements and limitations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) in the DynamoDB documentation.
+Before designing around the vector index, read [Requirements and limitations](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.Requirements.html) in the DynamoDB documentation.
 
 ---
 
 ## Prerequisites
 
 - AWS CLI configured with permissions for DynamoDB, SSM, Lambda, CloudFormation, AgentCore Runtime
-- [AWS CDK (Cloud Development Kit)](https://aws.amazon.com/cdk/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) v2 installed
+- [AWS CDK (Cloud Development Kit)](https://aws.amazon.com/cdk/) v2 installed
 - Python 3.13
 - Stack `01-cache-layers-dynamodb` must be deployed before `02-production-agent`
 
@@ -129,7 +129,7 @@ Valkey requires a VPC, an ElastiCache cluster with node sizing, security groups,
 Yes. Items without the `embedding` attribute are stored normally and never appear in `search_vectors` results. Both operations use the same table and the same boto3 client.
 
 **Why does tool result TTL need a manual check?**
-DynamoDB TTL deletion is eventually consistent: AWS deletes expired items ["typically within a few days after their expiration"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), so a read can return an item whose expiry has passed. Every read of a cached tool result compares the stored `ttl` against the clock and treats a stale entry as a miss, which matters most for the `search_flights` tool (5-minute TTL). The check is in [`local/cache_lib/caches.py`](local/cache_lib/caches.py), in the notebook's `ToolResultCache` hook and in [`02-production-agent/agent_files/dynamodb_cache.py`](02-production-agent/agent_files/dynamodb_cache.py).
+DynamoDB TTL deletion is eventually consistent: AWS deletes expired items ["typically within a few days after their expiration"](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/howitworks-ttl.html), so a read can return an item whose expiry has passed. Every read of a cached tool result compares the stored `ttl` against the clock and treats a stale entry as a miss, which matters most for the `search_flights` tool (5-minute TTL). The check is in [`local/cache_lib/caches.py`](local/cache_lib/caches.py), in the notebook's `ToolResultCache` hook and in [`02-production-agent/agent_files/dynamodb_cache.py`](02-production-agent/agent_files/dynamodb_cache.py).
 
 **Does `search_vectors` support exact-match lookups?**
 No. `search_vectors` is approximate nearest-neighbor only. Exact-match lookups (tool results) use `GetItem` directly.
@@ -141,9 +141,9 @@ This is a demonstration of the caching patterns. Every CDK resource uses `Remova
 
 ## References
 
-- [DynamoDB Vector Search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Strands Agents SDK](https://strandsagents.com/latest/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-- [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+- [DynamoDB Vector Search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html)
+- [Strands Agents SDK](https://strandsagents.com/latest/)
+- [Amazon Bedrock AgentCore Runtime](https://aws.amazon.com/bedrock/agentcore/)
 - Budget-matched evaluation of agent memory and skill modules - arXiv:2606.15017
 - Temporal-caching failure modes - arXiv:2605.20630
 - Near-miss promotion (Krites pattern) - arXiv:2602.13165
