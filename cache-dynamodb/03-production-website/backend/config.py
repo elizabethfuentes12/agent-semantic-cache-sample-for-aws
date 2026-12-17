@@ -1,8 +1,6 @@
 # SSM Parameter Names — /dynamodb-cache/ prefix avoids conflicts with SemanticCacheWebBackendStack
 APPSYNC_HTTP_ENDPOINT_PARAM_NAME   = "/dynamodb-cache/appsync/http_endpoint"
 APPSYNC_REALTIME_ENDPOINT_PARAM_NAME = "/dynamodb-cache/appsync/realtime_endpoint"
-APPSYNC_API_KEY_PARAM_NAME         = "/dynamodb-cache/appsync/api_key"
-MEDIA_SESSIONS_BUCKET_PARAM_NAME   = "/dynamodb-cache/bucket/media_sessions"
 CHAT_MESSAGES_TABLE_PARAM_NAME     = "/dynamodb-cache/table/chat_messages"
 
 # SSM param that holds the cache-inventory Lambda function name (from 01-cache-layers-dynamodb)

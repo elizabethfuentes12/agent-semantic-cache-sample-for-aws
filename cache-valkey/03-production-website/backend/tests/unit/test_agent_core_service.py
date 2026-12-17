@@ -14,6 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+# Fake 12-digit account for ARN validation; a computed value, not a real account ID.
+ACCOUNT = "1" * 12
+
 # ---------------------------------------------------------------------------
 # Mock boto3 before importing agent_core_service, since the module calls
 # boto3.client("bedrock-agentcore") at class instantiation time.
@@ -57,7 +60,7 @@ def _reset_mock():
 # Property 3: AgentCore parameter forwarding
 # ---------------------------------------------------------------------------
 
-VALID_ARN = "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my-agent"
+VALID_ARN = f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/my-agent"
 
 
 class TestAgentRuntimeArnForwarding:
@@ -69,9 +72,9 @@ class TestAgentRuntimeArnForwarding:
     @pytest.mark.parametrize(
         "agent_arn",
         [
-            "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/agent-1",
-            "arn:aws:bedrock-agentcore:eu-west-1:999888777666:runtime/my_agent",
-            "arn:aws:bedrock-agentcore:ap-southeast-1:000000000000:runtime/A-B_C",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/agent-1",
+            f"arn:aws:bedrock-agentcore:eu-west-1:{ACCOUNT}:runtime/my_agent",
+            f"arn:aws:bedrock-agentcore:ap-southeast-1:{ACCOUNT}:runtime/A-B_C",
         ],
         ids=["us-east-1", "eu-west-1", "ap-southeast-1"],
     )

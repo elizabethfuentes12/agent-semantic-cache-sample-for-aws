@@ -8,7 +8,6 @@ from lambdas.project_lambdas import LAMBDA_CONFIG
 from config import (
     APPSYNC_HTTP_ENDPOINT_PARAM_NAME,
     APPSYNC_REALTIME_ENDPOINT_PARAM_NAME,
-    APPSYNC_API_KEY_PARAM_NAME,
     RESPONSE_NAMESPACE,
 )
 
@@ -42,20 +41,12 @@ class TestSSMParameters:
             "Value": assertions.Match.any_value(),
         })
 
-    def test_api_key_ssm_parameter_created(self):
-        _, template = _make_stack()
-        template.has_resource_properties("AWS::SSM::Parameter", {
-            "Name": APPSYNC_API_KEY_PARAM_NAME,
-            "Type": "String",
-            "Value": assertions.Match.any_value(),
-        })
-
     def test_ssm_parameter_count(self):
-        # 5 app parameters (appsync http/realtime/api_key, bucket, chat table)
+        # 3 app parameters (appsync http/realtime, chat table)
         # + 3 auth parameters (identity pool, web client, user pool) created
         # when the stack owns its Cognito user pool.
         _, template = _make_stack()
-        template.resource_count_is("AWS::SSM::Parameter", 8)
+        template.resource_count_is("AWS::SSM::Parameter", 6)
 
 
 # ---------------------------------------------------------------------------
@@ -70,16 +61,6 @@ class TestLambdaEnvVars:
             "Environment": assertions.Match.object_like({
                 "Variables": assertions.Match.object_like({
                     "APPSYNC_HTTP_ENDPOINT_PARAM": APPSYNC_HTTP_ENDPOINT_PARAM_NAME,
-                }),
-            }),
-        })
-
-    def test_lambda_has_appsync_api_key_param_env_var(self):
-        _, template = _make_stack()
-        template.has_resource_properties("AWS::Lambda::Function", {
-            "Environment": assertions.Match.object_like({
-                "Variables": assertions.Match.object_like({
-                    "APPSYNC_API_KEY_PARAM": APPSYNC_API_KEY_PARAM_NAME,
                 }),
             }),
         })
@@ -102,7 +83,6 @@ class TestLambdaEnvVars:
                 "Variables": assertions.Match.object_like({
                     # These must be plain string values, not intrinsic functions
                     "APPSYNC_HTTP_ENDPOINT_PARAM": "/semantic-cache/appsync/http_endpoint",
-                    "APPSYNC_API_KEY_PARAM": "/semantic-cache/appsync/api_key",
                     "RESPONSE_NAMESPACE": "response/",
                 }),
             }),
@@ -167,14 +147,6 @@ class TestSSMParameterValues:
             "Name": APPSYNC_REALTIME_ENDPOINT_PARAM_NAME,
             "Value": assertions.Match.not_(assertions.Match.exact("")),
         })
-
-    def test_api_key_param_has_ref_value(self):
-        _, template = _make_stack()
-        template.has_resource_properties("AWS::SSM::Parameter", {
-            "Name": APPSYNC_API_KEY_PARAM_NAME,
-            "Value": assertions.Match.not_(assertions.Match.exact("")),
-        })
-
 
 # ---------------------------------------------------------------------------
 # Requirements 7.7 — get_all_functions() returns all Lambda instances

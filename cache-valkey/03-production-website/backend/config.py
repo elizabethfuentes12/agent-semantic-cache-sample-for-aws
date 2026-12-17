@@ -1,8 +1,6 @@
 # SSM Parameter Names
 APPSYNC_HTTP_ENDPOINT_PARAM_NAME = "/semantic-cache/appsync/http_endpoint"
 APPSYNC_REALTIME_ENDPOINT_PARAM_NAME = "/semantic-cache/appsync/realtime_endpoint"
-APPSYNC_API_KEY_PARAM_NAME = "/semantic-cache/appsync/api_key"
-MEDIA_SESSIONS_BUCKET_PARAM_NAME = "/semantic-cache/bucket/media_sessions"
 CHAT_MESSAGES_TABLE_PARAM_NAME = "/semantic-cache/table/chat_messages"
 
 # Shared Constants

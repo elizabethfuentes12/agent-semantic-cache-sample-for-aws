@@ -11,6 +11,9 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+# Fake 12-digit account for ARN validation; a computed value, not a real account ID.
+ACCOUNT = "1" * 12
+
 # ---------------------------------------------------------------------------
 # Mock boto3 before importing invocation_service, since the module calls
 # boto3.client("lambda") at import time.
@@ -56,7 +59,7 @@ class TestInvokeLambdaCallsCorrectly:
         """invoke_lambda passes FunctionName and InvocationType='Event' to boto3."""
         _mock_lambda_client.invoke.return_value = {"StatusCode": 202}
 
-        arn = "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+        arn = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
         payload = {"key": "value"}
 
         invocation_service.invoke_lambda(arn, payload)
@@ -70,7 +73,7 @@ class TestInvokeLambdaCallsCorrectly:
         """invoke_lambda JSON-serializes the payload dict as bytes."""
         _mock_lambda_client.invoke.return_value = {"StatusCode": 202}
 
-        arn = "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+        arn = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
         payload = {"message": "hello", "count": 42}
 
         invocation_service.invoke_lambda(arn, payload)
@@ -91,7 +94,7 @@ class TestInvokeLambdaReturnValue:
         expected_response = {"StatusCode": 202, "Payload": "some-stream"}
         _mock_lambda_client.invoke.return_value = expected_response
 
-        arn = "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+        arn = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
         payload = {"data": "test"}
 
         result = invocation_service.invoke_lambda(arn, payload)
@@ -114,7 +117,7 @@ class TestPayloadSerializationRoundTrip:
         "payload",
         [
             pytest.param(
-                {"message": "hello", "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-fn"},
+                {"message": "hello", "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-fn"},
                 id="simple_strings",
             ),
             pytest.param(
@@ -143,7 +146,7 @@ class TestPayloadSerializationRoundTrip:
         """Payload bytes sent to boto3 invoke deserialize back to the original dict."""
         _mock_lambda_client.invoke.return_value = {"StatusCode": 202}
 
-        dummy_arn = "arn:aws:lambda:us-east-1:123456789012:function:round-trip"
+        dummy_arn = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:round-trip"
         invocation_service.invoke_lambda(dummy_arn, payload)
 
         sent_bytes = _mock_lambda_client.invoke.call_args[1]["Payload"]

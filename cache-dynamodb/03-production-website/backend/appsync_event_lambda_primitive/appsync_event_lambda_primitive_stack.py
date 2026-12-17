@@ -1,4 +1,5 @@
-from aws_cdk import Stack, Duration, RemovalPolicy, aws_ssm as ssm, aws_iam as iam, aws_cognito as cognito, aws_logs as logs, aws_s3 as s3
+from aws_cdk import Stack, RemovalPolicy, aws_ssm as ssm, aws_iam as iam, aws_cognito as cognito, aws_logs as logs
+from aws_cdk.aws_appsync import AppSyncAuthorizationType
 from constructs import Construct
 from apis.events_api import EventsAPI
 from lambdas.project_lambdas import Lambdas
@@ -6,8 +7,6 @@ from databases.databases import Tables
 from config import (
     APPSYNC_HTTP_ENDPOINT_PARAM_NAME,
     APPSYNC_REALTIME_ENDPOINT_PARAM_NAME,
-    APPSYNC_API_KEY_PARAM_NAME,
-    MEDIA_SESSIONS_BUCKET_PARAM_NAME,
     CHAT_MESSAGES_TABLE_PARAM_NAME,
     CACHE_INVENTORY_FUNCTION_PARAM_NAME,
     RESPONSE_NAMESPACE,
@@ -51,28 +50,16 @@ class AppsyncEventLambdaPrimitiveStack(Stack):
                 child.apply_removal_policy(RemovalPolicy.DESTROY)
 
     def create_resources(self):
-        cors_rule = s3.CorsRule(
-            allowed_methods=[s3.HttpMethods.GET, s3.HttpMethods.POST, s3.HttpMethods.PUT, s3.HttpMethods.DELETE, s3.HttpMethods.HEAD],
-            allowed_origins=["*"],
-            allowed_headers=["*"],
-            exposed_headers=["x-amz-server-side-encryption", "x-amz-request-id", "x-amz-id-2", "ETag"],
-            max_age=3000,
-        )
-        self.bucket = s3.Bucket(
-            self, "S3",
-            removal_policy=RemovalPolicy.DESTROY,
-            cors=[cors_rule],
-            transfer_acceleration=True,
-            lifecycle_rules=[s3.LifecycleRule(expiration=Duration.days(30))],
-        )
-
         self.tables = Tables(self, "Tables")
         self.events_api = EventsAPI(self, "EventsAPI", cognito_user_pool=self.cognito_user_pool)
         self.lambdas = Lambdas(self, "Lambdas")
         self.events_api.add_channel_namespace(
             "messages", publish=self.lambdas.publish, pub_invoke_type="EVENT"
         )
-        self.events_api.add_channel_namespace("response", subscribe=self.lambdas.subscribe)
+        self.events_api.add_channel_namespace(
+            "response", subscribe=self.lambdas.subscribe,
+            publish_auth_modes=[AppSyncAuthorizationType.IAM],
+        )
         self.events_api.add_channel_namespace(
             "chat", publish=self.lambdas.chat_history, pub_invoke_type="REQUEST_RESPONSE"
         )
@@ -138,22 +125,6 @@ class AppsyncEventLambdaPrimitiveStack(Stack):
             ),
         )
 
-        self.authenticated_role.add_to_policy(
-            iam.PolicyStatement(
-                actions=["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"],
-                resources=[self.bucket.bucket_arn, f"{self.bucket.bucket_arn}/*"],
-            )
-        )
-
-        self.authenticated_role.add_to_policy(
-            iam.PolicyStatement(
-                actions=["ssm:GetParameter"],
-                resources=[
-                    f"arn:aws:ssm:{self.region}:{self.account}:parameter/dynamodb-cache/*",
-                ],
-            )
-        )
-
         cognito.CfnIdentityPoolRoleAttachment(
             self, "IdentityPoolRoleAttachment",
             identity_pool_id=self.identity_pool.ref,
@@ -163,7 +134,6 @@ class AppsyncEventLambdaPrimitiveStack(Stack):
     def set_up_env_vars(self):
         for fn in self.lambdas.get_all_functions():
             fn.add_environment("APPSYNC_HTTP_ENDPOINT_PARAM", APPSYNC_HTTP_ENDPOINT_PARAM_NAME)
-            fn.add_environment("APPSYNC_API_KEY_PARAM", APPSYNC_API_KEY_PARAM_NAME)
             fn.add_environment("RESPONSE_NAMESPACE", RESPONSE_NAMESPACE)
             fn.add_environment("CHAT_MESSAGES_TABLE_PARAM", CHAT_MESSAGES_TABLE_PARAM_NAME)
 
@@ -179,16 +149,6 @@ class AppsyncEventLambdaPrimitiveStack(Stack):
             self, "RealtimeEndpointParam",
             parameter_name=APPSYNC_REALTIME_ENDPOINT_PARAM_NAME,
             string_value=self.events_api.api.realtime_dns,
-        )
-        ssm.StringParameter(
-            self, "ApiKeyParam",
-            parameter_name=APPSYNC_API_KEY_PARAM_NAME,
-            string_value=self.events_api.api.api_keys["Default"].attr_api_key,
-        )
-        ssm.StringParameter(
-            self, "MediaSessionsBucketParam",
-            parameter_name=MEDIA_SESSIONS_BUCKET_PARAM_NAME,
-            string_value=self.bucket.bucket_name,
         )
         ssm.StringParameter(
             self, "ChatMessagesTableParam",

@@ -27,6 +27,13 @@ _spec.loader.exec_module(appsync_service)
 AppsyncService = appsync_service.AppsyncService
 
 
+@pytest.fixture(autouse=True)
+def _aws_credentials(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test-access-key")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test-secret-key")
+    monkeypatch.setenv("AWS_REGION", "us-east-1")
+
+
 # ---------------------------------------------------------------------------
 # Property 4: HTTP request construction
 # Feature: appsync-events-api, Property 4: HTTP request construction
@@ -38,35 +45,30 @@ class TestHttpRequestConstruction:
     """
 
     @pytest.mark.parametrize(
-        "endpoint, api_key, channel, events",
+        "endpoint, channel, events",
         [
             (
                 "abc123.appsync-api.us-east-1.amazonaws.com",
-                "da2-fakekey111",
                 "messages/user1/session1",
                 ['{"message": "hello"}'],
             ),
             (
                 "xyz789.appsync-api.eu-west-1.amazonaws.com",
-                "da2-fakekey222",
                 "response/messages/user2/session2/evt-001",
                 ['{"message": "world"}', '{"message": "foo"}'],
             ),
             (
                 "endpoint.example.com",
-                "key-with-special-chars!@#",
                 "ch/deep/nested/path",
                 ['{"data": "unicode: ñ é ü 日本語"}'],
             ),
             (
                 "simple.endpoint",
-                "simple-key",
                 "single",
                 ['{"msg": ""}'],
             ),
             (
                 "multi.events.endpoint",
-                "multi-key",
                 "bulk/channel",
                 ['{"a":1}', '{"b":2}', '{"c":3}'],
             ),
@@ -81,14 +83,14 @@ class TestHttpRequestConstruction:
     )
     @patch("urllib.request.urlopen")
     def test_request_url_headers_and_body(
-        self, mock_urlopen, endpoint, api_key, channel, events
+        self, mock_urlopen, endpoint, channel, events
     ):
         """publish_event constructs correct POST URL, headers, and JSON body."""
         mock_response = MagicMock()
         mock_response.status = 200
         mock_urlopen.return_value = mock_response
 
-        svc = AppsyncService(endpoint, api_key)
+        svc = AppsyncService(endpoint)
         svc.publish_event(channel, events)
 
         # Extract the Request object passed to urlopen
@@ -102,7 +104,7 @@ class TestHttpRequestConstruction:
         assert request_obj.method == "POST"
 
         # Verify headers
-        assert request_obj.get_header("X-api-key") == api_key
+        assert "/appsync/aws4_request" in request_obj.get_header("Authorization")
         assert request_obj.get_header("Content-type") == "application/json"
 
         # Verify body
@@ -134,7 +136,7 @@ class TestNon200ResponsesReturnFalse:
         mock_response.read.return_value = b"error body"
         mock_urlopen.return_value = mock_response
 
-        svc = AppsyncService("test.endpoint", "test-key")
+        svc = AppsyncService("test.endpoint")
         result = svc.publish_event("some/channel", ['{"msg": "hi"}'])
 
         assert result is False
@@ -156,7 +158,7 @@ class TestSuccessfulPublish:
         mock_response.status = 200
         mock_urlopen.return_value = mock_response
 
-        svc = AppsyncService("ok.endpoint", "ok-key")
+        svc = AppsyncService("ok.endpoint")
         result = svc.publish_event("channel/ok", ['{"msg": "success"}'])
 
         assert result is True
@@ -176,7 +178,7 @@ class TestExceptionReturnsFalse:
         """publish_event returns False when urlopen raises an exception."""
         mock_urlopen.side_effect = Exception("Connection refused")
 
-        svc = AppsyncService("bad.endpoint", "bad-key")
+        svc = AppsyncService("bad.endpoint")
         result = svc.publish_event("channel/err", ['{"msg": "fail"}'])
 
         assert result is False

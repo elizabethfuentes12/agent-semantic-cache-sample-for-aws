@@ -1,63 +1,46 @@
 from constructs import Construct
-from aws_cdk import Duration, Expiration
 from aws_cdk.aws_appsync import (
     EventApi,
     EventApiAuthConfig,
     AppSyncAuthProvider,
     AppSyncAuthorizationType,
-    AppSyncApiKeyConfig,
     AppSyncCognitoConfig,
     HandlerConfig,
     LambdaInvokeType,
+    NamespaceAuthConfig,
 )
 
 
 class EventsAPI(Construct):
-    def __init__(self, scope, construct_id, cognito_user_pool=None, **kwargs):
+    def __init__(self, scope, construct_id, cognito_user_pool, **kwargs):
         super().__init__(scope, construct_id, **kwargs)
 
-        # Build auth providers list — always include API_KEY
-        auth_providers = [
-            AppSyncAuthProvider(
-                authorization_type=AppSyncAuthorizationType.API_KEY,
-                api_key_config=AppSyncApiKeyConfig(
-                    expires=Expiration.after(Duration.days(365))
-                ),
-            )
-        ]
-
-        # Auth mode types — always include API_KEY
-        auth_mode_types = [AppSyncAuthorizationType.API_KEY]
-
-        # If Cognito User Pool is provided, add USER_POOL auth
-        if cognito_user_pool:
-            auth_providers.append(
-                AppSyncAuthProvider(
-                    authorization_type=AppSyncAuthorizationType.USER_POOL,
-                    cognito_config=AppSyncCognitoConfig(
-                        user_pool=cognito_user_pool
-                    ),
-                )
-            )
-            auth_mode_types.append(AppSyncAuthorizationType.USER_POOL)
-
+        # Browsers authenticate with Cognito; Lambdas publish with SigV4 (IAM).
         self.api = EventApi(
             self,
             "EventApi",
             api_name="EventsAPI",
             authorization_config=EventApiAuthConfig(
-                auth_providers=auth_providers,
-                connection_auth_mode_types=auth_mode_types,
-                default_publish_auth_mode_types=auth_mode_types,
-                default_subscribe_auth_mode_types=auth_mode_types,
+                auth_providers=[
+                    AppSyncAuthProvider(
+                        authorization_type=AppSyncAuthorizationType.USER_POOL,
+                        cognito_config=AppSyncCognitoConfig(user_pool=cognito_user_pool),
+                    ),
+                    AppSyncAuthProvider(authorization_type=AppSyncAuthorizationType.IAM),
+                ],
+                connection_auth_mode_types=[AppSyncAuthorizationType.USER_POOL],
+                default_publish_auth_mode_types=[AppSyncAuthorizationType.USER_POOL],
+                default_subscribe_auth_mode_types=[AppSyncAuthorizationType.USER_POOL],
             ),
         )
 
     def add_channel_namespace(self, channel_namespace, subscribe=None, publish=None,
-                               sub_invoke_type="REQUEST_RESPONSE", pub_invoke_type="REQUEST_RESPONSE"):
+                               sub_invoke_type="REQUEST_RESPONSE", pub_invoke_type="REQUEST_RESPONSE",
+                               publish_auth_modes=None):
         """
         Adds a channel namespace with optional publish/subscribe Lambda handlers.
         Creates Lambda data sources and binds them with direct=True and configurable invoke type.
+        publish_auth_modes overrides the API default publish modes (e.g. IAM for Lambda publishers).
         """
         invoke_type_map = {
             "REQUEST_RESPONSE": LambdaInvokeType.REQUEST_RESPONSE,
@@ -92,5 +75,8 @@ class EventsAPI(Construct):
             kwargs["publish_handler_config"] = publish_handler_config
         if subscribe_handler_config:
             kwargs["subscribe_handler_config"] = subscribe_handler_config
+
+        if publish_auth_modes:
+            kwargs["authorization_config"] = NamespaceAuthConfig(publish_auth_mode_types=publish_auth_modes)
 
         self.api.add_channel_namespace(f"{channel_namespace}-ns", **kwargs)

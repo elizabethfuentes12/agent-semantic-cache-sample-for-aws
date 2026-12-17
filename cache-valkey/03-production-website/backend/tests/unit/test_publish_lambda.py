@@ -14,6 +14,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
+# Fake 12-digit account for ARN validation; a computed value, not a real account ID.
+ACCOUNT = "1" * 12
+
 # ---------------------------------------------------------------------------
 # Mock config_service and invocation_service at the sys.modules level before
 # importing lambda_function, since the module imports them at the top level.
@@ -42,13 +45,11 @@ def _reset_mocks_and_env(monkeypatch):
     _mock_invocation_service.reset_mock()
 
     monkeypatch.setenv("APPSYNC_HTTP_ENDPOINT_PARAM", "/appsync/http_endpoint")
-    monkeypatch.setenv("APPSYNC_API_KEY_PARAM", "/appsync/api_key")
     monkeypatch.setenv("RESPONSE_NAMESPACE", "response/")
 
     # Default: config_service.get_ssm_parameter returns sensible values
     _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
         "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-        "/appsync/api_key": "da2-fakeapikey",
     }.get(name, "unknown")
 
     # Default: invocation_service.invoke_lambda returns 202 (async success)
@@ -64,7 +65,7 @@ def _make_event(
     """Build a valid router event. Override fields as needed."""
     if payload is None:
         payload = {
-            "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+            "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
             "message": "Hello",
             "sessionId": "session1",
             "userId": "user1",
@@ -109,27 +110,27 @@ class TestSuccessfulRouterFlow:
         call_args = _mock_invocation_service.invoke_lambda.call_args
 
         # First positional arg: target_arn
-        assert call_args[0][0] == "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+        assert call_args[0][0] == f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
 
         # Second positional arg: enriched payload dict
         enriched = call_args[0][1]
         assert enriched["appsync_endpoint"] == "abc123.appsync-api.us-east-1.amazonaws.com"
-        assert enriched["appsync_api_key"] == "da2-fakeapikey"
+        assert "appsync_api_key" not in enriched
         assert enriched["channel"] == "/response/messages/user1/session1/evt-001"
         # Original fields preserved
         assert enriched["message"] == "Hello"
         assert enriched["sessionId"] == "session1"
         assert enriched["userId"] == "user1"
-        assert enriched["target_arn"] == "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+        assert enriched["target_arn"] == f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
 
-    def test_ssm_called_for_endpoint_and_api_key(self):
-        """config_service.get_ssm_parameter is called for both SSM params."""
+    def test_ssm_called_for_endpoint_only(self):
+        """config_service.get_ssm_parameter reads the endpoint and no AppSync API key."""
         event = _make_event()
         lambda_function.lambda_handler(event, None)
 
         calls = [c[0][0] for c in _mock_config_service.get_ssm_parameter.call_args_list]
         assert "/appsync/http_endpoint" in calls
-        assert "/appsync/api_key" in calls
+        assert "/appsync/api_key" not in calls
 
 
 # ---------------------------------------------------------------------------
@@ -262,8 +263,8 @@ class TestInvalidTargetArnFormatRejected:
             ("not a valid arn!", "Invalid target_arn format"),
             ("arn:aws:s3:::bucket", "Invalid target_arn format"),
             ("arn:aws:lambda:us-east-1:short:function:fn", "Invalid target_arn format"),
-            ("arn:aws:lambda:us-east-1:123456789012:function:", "Invalid target_arn format"),
-            ("arn:aws:lambda:us-east-1:123456789012:alias:fn", "Invalid target_arn format"),
+            (f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:", "Invalid target_arn format"),
+            (f"arn:aws:lambda:us-east-1:{ACCOUNT}:alias:fn", "Invalid target_arn format"),
             ("", "Empty target_arn"),
         ],
         ids=[
@@ -300,16 +301,16 @@ class TestPayloadEnrichmentPreservesOriginalFields:
     **Validates: Requirements 3.2, 3.3, 3.4, 3.5, 3.6, 3.7**
     """
 
-    VALID_TARGET_ARN = "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+    VALID_TARGET_ARN = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
 
     @pytest.mark.parametrize(
         "payload",
         [
             # 1. Minimal: just target_arn
-            {"target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target"},
+            {"target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"},
             # 2. Extra fields
             {
-                "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+                "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
                 "message": "Hello",
                 "sessionId": "session1",
                 "userId": "user1",
@@ -317,24 +318,23 @@ class TestPayloadEnrichmentPreservesOriginalFields:
             },
             # 3. Conflicting appsync_endpoint
             {
-                "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+                "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
                 "appsync_endpoint": "old-endpoint",
             },
-            # 4. Conflicting all three AppSync fields
+            # 4. Conflicting AppSync endpoint and channel
             {
-                "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+                "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
                 "appsync_endpoint": "old-endpoint",
-                "appsync_api_key": "old-api-key",
                 "channel": "old/channel/path",
             },
             # 5. Unicode values
             {
-                "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+                "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
                 "message": "日本語テスト 🎉",
             },
             # 6. Nested dict
             {
-                "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+                "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
                 "metadata": {"key": "value", "nested": {"deep": True}},
             },
         ],
@@ -342,7 +342,7 @@ class TestPayloadEnrichmentPreservesOriginalFields:
             "minimal",
             "extra-fields",
             "conflicting-endpoint",
-            "conflicting-all-three",
+            "conflicting-endpoint-and-channel",
             "unicode-values",
             "nested-dict",
         ],
@@ -360,7 +360,7 @@ class TestPayloadEnrichmentPreservesOriginalFields:
 
         # All original payload fields are present in the enriched payload
         for key, value in payload.items():
-            if key in ("appsync_endpoint", "appsync_api_key", "channel"):
+            if key in ("appsync_endpoint", "channel"):
                 # Conflicting fields must be overwritten with router-provided values
                 continue
             assert enriched[key] == value, (
@@ -369,7 +369,7 @@ class TestPayloadEnrichmentPreservesOriginalFields:
 
         # AppSync fields are set to router-provided values
         assert enriched["appsync_endpoint"] == "abc123.appsync-api.us-east-1.amazonaws.com"
-        assert enriched["appsync_api_key"] == "da2-fakeapikey"
+        assert "appsync_api_key" not in enriched
         # Channel should be /{RESPONSE_NAMESPACE}{channel_path}/{event_id}
         assert enriched["channel"] == f"/response/{channel_path}/evt-001"
 
@@ -406,8 +406,8 @@ class TestNon202InvokeResponsesProduce502:
 # 400 error} is chosen.
 # ---------------------------------------------------------------------------
 
-VALID_AGENT_ARN = "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my-agent"
-VALID_TARGET_ARN = "arn:aws:lambda:us-east-1:123456789012:function:my-target"
+VALID_AGENT_ARN = f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/my-agent"
+VALID_TARGET_ARN = f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target"
 
 
 class TestRoutingDeterminism:
@@ -586,11 +586,11 @@ class TestArnValidationCompletenessValidArns:
     @pytest.mark.parametrize(
         "valid_arn",
         [
-            "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/my-agent",
-            "arn:aws:bedrock-agentcore:eu-west-1:999888777666:runtime/agent_v2",
-            "arn:aws:bedrock-agentcore:ap-southeast-1:000000000000:runtime/A-B_C",
-            "arn:aws:bedrock-agentcore:us-west-2:111222333444:runtime/agent123",
-            "arn:aws:bedrock-agentcore:sa-east-1:555666777888:runtime/My_Agent-v3",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/my-agent",
+            f"arn:aws:bedrock-agentcore:eu-west-1:{ACCOUNT}:runtime/agent_v2",
+            f"arn:aws:bedrock-agentcore:ap-southeast-1:{ACCOUNT}:runtime/A-B_C",
+            f"arn:aws:bedrock-agentcore:us-west-2:{ACCOUNT}:runtime/agent123",
+            f"arn:aws:bedrock-agentcore:sa-east-1:{ACCOUNT}:runtime/My_Agent-v3",
         ],
         ids=[
             "us-east-1-standard",
@@ -647,13 +647,13 @@ class TestArnValidationCompletenessInvalidArns:
     @pytest.mark.parametrize(
         "invalid_arn",
         [
-            "arn:aws:lambda:us-east-1:123456789012:function:my-fn",
+            f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-fn",
             "arn:aws:bedrock-agentcore:us-east-1:12345:runtime/agent",
-            "arn:aws:bedrock-agentcore:us-east-1:123456789012:agent/my-agent",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:agent/my-agent",
             "not-an-arn",
-            "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/",
-            "arn:aws:bedrock-agentcore:UPPER:123456789012:runtime/agent",
-            "arn:aws:bedrock-agentcore:us-east-1:123456789012:runtime/agent with space",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/",
+            f"arn:aws:bedrock-agentcore:UPPER:{ACCOUNT}:runtime/agent",
+            f"arn:aws:bedrock-agentcore:us-east-1:{ACCOUNT}:runtime/agent with space",
         ],
         ids=[
             "wrong-service-lambda",
@@ -869,7 +869,7 @@ class TestResponseChannelConstruction:
         **Validates: Requirement 5.3**
         """
         payload = {
-            "target_arn": "arn:aws:lambda:us-east-1:123456789012:function:my-target",
+            "target_arn": f"arn:aws:lambda:us-east-1:{ACCOUNT}:function:my-target",
             "message": "Hello",
         }
         event = {
@@ -1186,7 +1186,6 @@ class TestPersistenceCalledWithConversationId:
         # Extend SSM side_effect to include the table param
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1250,7 +1249,6 @@ class TestPersistenceCalledWithConversationId:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1302,7 +1300,6 @@ class TestPersistenceCalledWithConversationId:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1353,7 +1350,6 @@ class TestPersistenceCalledWithConversationId:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1431,7 +1427,6 @@ class TestNoPersistenceWithoutConversationId:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1478,7 +1473,6 @@ class TestNoPersistenceWithoutConversationId:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1685,7 +1679,6 @@ class TestPersistenceFailureDoesNotBreakLambda:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 
@@ -1739,7 +1732,6 @@ class TestPersistenceFailureDoesNotBreakLambda:
 
         _mock_config_service.get_ssm_parameter.side_effect = lambda name: {
             "/appsync/http_endpoint": "abc123.appsync-api.us-east-1.amazonaws.com",
-            "/appsync/api_key": "da2-fakeapikey",
             "/table/chat_messages": "ChatMessagesTable-ABC123",
         }.get(name, "unknown")
 

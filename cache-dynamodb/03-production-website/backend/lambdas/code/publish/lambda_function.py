@@ -422,9 +422,6 @@ def lambda_handler(event, context):
             appsync_endpoint = config_service.get_ssm_parameter(
                 os.environ["APPSYNC_HTTP_ENDPOINT_PARAM"]
             )
-            appsync_api_key = config_service.get_ssm_parameter(
-                os.environ["APPSYNC_API_KEY_PARAM"]
-            )
         except Exception as e:
             logger.error("Failed to retrieve configuration: %s", e)
             return {
@@ -489,7 +486,7 @@ def lambda_handler(event, context):
         if agent_arn:
             return _handle_agentcore(
                 payload, agent_arn, response_channel,
-                appsync_endpoint, appsync_api_key,
+                appsync_endpoint,
                 persistence_service=persistence_service,
                 user_id=user_id,
                 conversation_id=conversation_id,
@@ -498,7 +495,7 @@ def lambda_handler(event, context):
         else:
             return _handle_lambda(
                 payload, target_arn, response_channel,
-                appsync_endpoint, appsync_api_key,
+                appsync_endpoint,
             )
 
     except Exception:
@@ -507,7 +504,7 @@ def lambda_handler(event, context):
 
 
 def _handle_agentcore(payload, agent_arn, response_channel,
-                      appsync_endpoint, appsync_api_key,
+                      appsync_endpoint,
                       persistence_service=None, user_id=None, conversation_id=None,
                       model_id=None):
     """Handle the AgentCore invocation path.
@@ -517,7 +514,6 @@ def _handle_agentcore(payload, agent_arn, response_channel,
         agent_arn: The validated AgentCore runtime ARN.
         response_channel: The AppSync response channel path.
         appsync_endpoint: The AppSync HTTP endpoint.
-        appsync_api_key: The AppSync API key.
         persistence_service: Optional ChatPersistenceService instance.
         user_id: Optional user ID for persistence.
         conversation_id: Optional conversation ID for persistence.
@@ -561,7 +557,7 @@ def _handle_agentcore(payload, agent_arn, response_channel,
         agent_payload["model"] = model_id
 
     # Create services
-    appsync_svc = AppsyncService(appsync_endpoint, appsync_api_key)
+    appsync_svc = AppsyncService(appsync_endpoint)
     agent_service = AgentCoreService(agent_arn, agent_qualifier)
     processor = AgentCoreStreamProcessor(
         response_channel, appsync_svc,
@@ -597,7 +593,7 @@ def _handle_agentcore(payload, agent_arn, response_channel,
 
 
 def _handle_lambda(payload, target_arn, response_channel,
-                   appsync_endpoint, appsync_api_key):
+                   appsync_endpoint):
     """Handle the existing Lambda invocation path.
 
     Args:
@@ -605,7 +601,6 @@ def _handle_lambda(payload, target_arn, response_channel,
         target_arn: The validated Lambda ARN or function name.
         response_channel: The AppSync response channel path.
         appsync_endpoint: The AppSync HTTP endpoint.
-        appsync_api_key: The AppSync API key.
 
     Returns:
         A dict with statusCode and body.
@@ -613,7 +608,6 @@ def _handle_lambda(payload, target_arn, response_channel,
     # Build enriched payload (new dict — no mutation of original)
     enriched_payload = dict(payload)
     enriched_payload["appsync_endpoint"] = appsync_endpoint
-    enriched_payload["appsync_api_key"] = appsync_api_key
     enriched_payload["channel"] = response_channel
 
     # Invoke target Lambda

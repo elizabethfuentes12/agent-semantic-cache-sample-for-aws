@@ -2,16 +2,19 @@ import json
 import logging
 import urllib.request
 
+import boto3
+from botocore.auth import SigV4Auth
+from botocore.awsrequest import AWSRequest
+
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
 
 
 class AppsyncService:
-    """HTTP client for publishing events to the AppSync Events API."""
+    """HTTP client for publishing events to the AppSync Events API with SigV4 (IAM) auth."""
 
-    def __init__(self, api_endpoint, api_key):
+    def __init__(self, api_endpoint):
         self.api_endpoint = api_endpoint
-        self.api_key = api_key
 
     def publish_event(self, channel, events):
         """Publish an event to the AppSync Events API.
@@ -26,15 +29,10 @@ class AppsyncService:
         url = f"https://{self.api_endpoint}/event"
         payload = json.dumps({"channel": channel, "events": events}).encode("utf-8")
 
-        request = urllib.request.Request(
-            url,
-            data=payload,
-            headers={
-                "x-api-key": self.api_key,
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
+        session = boto3.Session()
+        signed = AWSRequest(method="POST", url=url, data=payload, headers={"Content-Type": "application/json"})
+        SigV4Auth(session.get_credentials(), "appsync", session.region_name).add_auth(signed)
+        request = urllib.request.Request(url, data=payload, headers=dict(signed.headers), method="POST")
 
         try:
             response = urllib.request.urlopen(request)  # nosemgrep: dynamic-urllib-use-detected  # nosec B310 - URL built from a fixed AppSync endpoint, not user-controlled
