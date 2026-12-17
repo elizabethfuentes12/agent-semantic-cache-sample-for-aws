@@ -26,7 +26,7 @@ md("""# Cache a Strands agent with hooks, on DynamoDB
 This is a hands-on tutorial. By the end you will have built, in plain Python:
 
 1. a travel agent with [Strands Agents](https://strandsagents.com/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) and [Amazon Bedrock](https://aws.amazon.com/bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), backed by [Amazon DynamoDB](https://aws.amazon.com/dynamodb/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) [vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+2. two caches wired into the agent as [Strands hooks](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el), backed by [Amazon DynamoDB](https://aws.amazon.com/dynamodb/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el) [vector search](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/VectorSearch.html?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
 3. proof that repeated or similar questions come back for zero tokens.
 
 The two caches are both hooks on one agent. There is no wrapper code around the
@@ -163,7 +163,7 @@ md("""### Using a different model provider
 Bedrock is just the model provider. Strands supports others, so you can swap it
 without touching the agent, the tools, or the caches. Only the two lines that
 build `model` change. For example, to use
-[OpenAI](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
 
 ```python
 from strands.models.openai import OpenAIModel
@@ -173,8 +173,8 @@ agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 
 Strands also ships providers for
-[Anthropic](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
-and [Ollama](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 The embeddings still come from Titan, and that is what decides cache hits. The
 model provider and the embedding provider are independent choices.""")
 
@@ -195,15 +195,15 @@ input is skipped.
 Strands turns it on for you with one parameter:
 `BedrockModel(..., cache_config=CacheConfig(strategy="auto"))`, which appends a
 cache point at the end of the static system prompt on every request
-([Strands docs](https://strandsagents.com/docs/user-guide/concepts/model-providers/amazon-bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)).
+([Strands docs](https://strandsagents.com/docs/user-guide/sdk/model-providers/amazon-bedrock/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)).
 Two caveats decide whether you see a hit: it needs a model that supports it
 (Anthropic Claude and OpenAI GPT-5.6 support the explicit cache points Strands
 uses; Amazon Nova does implicit caching only, so `cache_config` is a no-op on
 Nova and the agent for this tutorial keeps running on Nova Lite), and the cached
 prefix must exceed a per-model minimum (1,024 tokens for Claude Sonnet, 4,096 for
-Claude Haiku). We use Claude Sonnet 4.5 here with a padded system prompt purely
+Claude Haiku). We use Claude Sonnet 4.6 here with a padded system prompt purely
 to clear that minimum and make the effect visible.""")
-code('''# This cell needs Bedrock access to Claude Sonnet 4.5. It is a side demo of the
+code('''# This cell needs Bedrock access to Claude Sonnet 4.6. It is a side demo of the
 # model-provider cache; the rest of the notebook runs on Nova Lite as configured.
 from strands.models import CacheConfig
 
@@ -212,7 +212,7 @@ CACHE_DEMO_SYSTEM = ("You are a travel research specialist. "
                      + "Provide grounded, concise, accurate answers. " * 120)
 
 cache_model = BedrockModel(
-    model_id="us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    model_id="global.anthropic.claude-sonnet-4-6",
     region_name=REGION,
     cache_config=CacheConfig(strategy="auto"),   # Strands adds the cache point
 )
@@ -303,7 +303,7 @@ print(create_cache_table())''')
 # ---------------------------------------------------------------------------
 md("""## 6. Three caches, three Strands hooks
 
-A [hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+A [hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 is a callback you register for a point in the agent's lifecycle. The caches live
 inside the agent loop through these events, so the model never sees them: from
 its point of view it just asks questions and calls tools. Each cache saves
@@ -711,7 +711,7 @@ one call to a cheap model (Nova Lite) and ask it to express that already-verifie
 answer in the question's language. We do not re-research: the facts are fixed, we
 only change the language. This is what `cache_lib/rewrite.py` does for the app,
 and it uses Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el)
 so the model returns a typed `Localized(same_language, answer)`: it reports
 whether a translation was needed and gives back the localized text, with no
 fragile string parsing.
@@ -805,7 +805,7 @@ the exact calls. A template is an `intent` (what kind of task this is), a set of
 and a new question of the same kind reuses it with no planning at all.
 
 Like the three core caches, it is a Strands
-[hook](https://strandsagents.com/docs/user-guide/concepts/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[hook](https://strandsagents.com/docs/user-guide/sdk/agents/hooks/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
 so the caching fires inside the agent lifecycle. On a **hit** the planning loop
 is skipped entirely: `BeforeInvocationEvent` fills the template's slots from the
 new question, runs the known tools **directly** (independent ones in parallel),
@@ -817,7 +817,7 @@ the run's tool trajectory into a `PlanTemplate` with a stronger model and stores
 it. The write path lives in the hook, not in a cell.
 
 Both meta steps use Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
 extraction returns a typed, validated `PlanTemplate` and adaptation returns an
 `AdaptedSlots`, so there is no fragile JSON parsing on our side.
 

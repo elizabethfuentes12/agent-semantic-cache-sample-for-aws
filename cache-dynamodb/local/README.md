@@ -38,7 +38,7 @@ hit would return the English answer to a Spanish question.
 
 `cache_lib/rewrite.py` fixes only the language of the answer on such a hit, using
 one call to a cheap model (Nova Lite) with Strands
-[structured output](https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
+[structured output](https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el):
 the model returns a typed `Localized(same_language, answer)`, translating only
 when the languages differ and reporting `same_language=true` otherwise. It fails
 open: any error returns the cached answer unchanged.
@@ -229,9 +229,9 @@ with a cryptic error.
 Bedrock is the model provider here, through `BedrockModel`. Strands supports
 others, so you can swap it without touching the tools or the hooks: only the two
 lines that build the model change. See
-[OpenAI](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-[Anthropic](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
-and [Ollama](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
+[OpenAI](https://strandsagents.com/docs/user-guide/sdk/model-providers/openai/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+[Anthropic](https://strandsagents.com/docs/user-guide/sdk/model-providers/anthropic/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el),
+and [Ollama](https://strandsagents.com/docs/user-guide/sdk/model-providers/ollama/?trk=87c4c426-cddf-4799-a299-273337552ad8&sc_channel=el).
 The embeddings still come from Titan, which is what decides cache hits, so the
 model provider and the embedding provider are independent choices.
 

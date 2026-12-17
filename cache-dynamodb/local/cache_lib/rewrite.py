@@ -22,7 +22,7 @@ Rewrite (option 2) fixes only the language of the answer on such a hit:
   the deployed travel-agent Lambda, which gates its rewrite the same way.
 
 This uses Strands structured output (``structured_output_model=Localized``):
-https://strandsagents.com/docs/user-guide/concepts/agents/structured-output/
+https://strandsagents.com/docs/user-guide/sdk/agents/structured-output/
 so the harness gets a typed, validated object instead of parsing free text.
 """
 
