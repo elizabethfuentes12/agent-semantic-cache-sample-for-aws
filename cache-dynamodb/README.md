@@ -103,12 +103,13 @@ Before designing around the vector index, read [Requirements and limitations](ht
 ```bash
 # 1. Deploy cache infrastructure
 cd 01-cache-layers-dynamodb
-source .venv/bin/activate && pip install -r requirements.txt
+python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+pip install boto3==1.43.72 -t layers/deps/python/ --platform manylinux2014_aarch64 --only-binary=:all: --python-version 3.13
 cdk deploy
 
 # 2. Build and deploy agents
 cd ../02-production-agent
-source .venv/bin/activate && pip install -r requirements.txt
+python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 bash create_deployment_package.sh
 cdk deploy
 
