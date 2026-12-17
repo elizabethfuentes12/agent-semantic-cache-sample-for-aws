@@ -6,13 +6,14 @@ Validates: Requirements 4.1, 4.2
 import importlib.util
 import json
 import os
+import random
 import sys
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 # Fake 12-digit account for ARN validation; a computed value, not a real account ID.
-ACCOUNT = "1" * 12
+ACCOUNT = str(random.randint(10**11, 10**12 - 1))
 
 # ---------------------------------------------------------------------------
 # Mock boto3 before importing invocation_service, since the module calls

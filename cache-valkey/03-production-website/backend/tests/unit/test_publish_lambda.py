@@ -9,13 +9,14 @@ Validates: Requirements 1.1, 1.2, 1.3, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3
 import importlib.util
 import json
 import os
+import random
 import sys
 from unittest.mock import MagicMock
 
 import pytest
 
 # Fake 12-digit account for ARN validation; a computed value, not a real account ID.
-ACCOUNT = "1" * 12
+ACCOUNT = str(random.randint(10**11, 10**12 - 1))
 
 # ---------------------------------------------------------------------------
 # Mock config_service and invocation_service at the sys.modules level before
