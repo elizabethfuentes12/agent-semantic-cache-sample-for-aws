@@ -183,7 +183,7 @@ The state machine and event classification logic remain identical.
 ## Example Stream Timeline
 
 ```
-chunk: {"model": "claude-sonnet-4-5", ...}           → skipped (metadata)
+chunk: {"model": "claude-sonnet-5-6", ...}           → skipped (metadata)
 chunk: {"data": "Let me search "}                     → accumulated
 chunk: {"data": "for that."}                          → accumulated
 chunk: {"current_tool_use": {"name": "web_search", "toolUseId": "tu_1"}}  → registered

@@ -222,19 +222,19 @@ Two caveats decide whether you see a hit: it needs a model that supports it
 (Anthropic Claude and OpenAI GPT-5.6 support the explicit cache points Strands
 uses; Amazon Nova does implicit caching only, so `cache_config` is a no-op on
 Nova and the agent for this tutorial keeps running on Nova Lite), and the cached
-prefix must exceed a per-model minimum (1,024 tokens for Claude Sonnet, 4,096 for
-Claude Haiku). We use Claude Sonnet 4.5 here with a padded system prompt purely
+prefix must exceed a per-model minimum (512 tokens for Claude Sonnet 5.6, 4,096 for
+Claude Haiku). We use Claude Sonnet 5.6 here with a padded system prompt purely
 to clear that minimum and make the effect visible.""")
-code('''# This cell needs Bedrock access to Claude Sonnet 4.5. It is a side demo of the
+code('''# This cell needs Bedrock access to Claude Sonnet 5.6. It is a side demo of the
 # model-provider cache; the rest of the notebook runs on Nova Lite as configured.
 from strands.models import CacheConfig
 
-# a static system prompt padded past Claude Sonnet's 1,024-token minimum
+# a static system prompt padded past Claude Sonnet 5.6's 512-token minimum
 CACHE_DEMO_SYSTEM = ("You are a travel research specialist. "
                      + "Provide grounded, concise, accurate answers. " * 120)
 
 cache_model = BedrockModel(
-    model_id="us.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    model_id="us.anthropic.claude-sonnet-5-6",
     region_name=REGION,
     cache_config=CacheConfig(strategy="auto"),   # Strands adds the cache point
 )
