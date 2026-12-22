@@ -168,7 +168,7 @@ build `model` change. For example, to use
 ```python
 from strands.models.openai import OpenAIModel
 
-model = OpenAIModel(client_args={"api_key": "<key>"}, model_id="gpt-4o")
+model = OpenAIModel(client_args={"api_key": "<key>"}, model_id="gpt-6-luna")
 agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 

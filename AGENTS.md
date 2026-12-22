@@ -28,3 +28,4 @@ Sample: semantic caching of LLM agent reasoning for Strands agents on Amazon Bed
 ## Recent changes
 - AgentCore runtimes moved from `PYTHON_3_11` to `PYTHON_3_13`; dependencies pinned; Claude 3.5 Haiku replaced by Haiku 4.5 in notebooks.
 - DynamoDB track no longer depends on the Valkey track: SSM parameters and the Duffel secret are created by stack 01; stack 02 synthesizes without credentials. Verified with a real deploy, invoke, destroy and redeploy of 01.
+- Local notebooks: OpenAI model id `gpt-4o` replaced by `gpt-6-luna` (gpt-4o and gpt-4.1 retire 2027-01-14).
