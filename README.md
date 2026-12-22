@@ -126,7 +126,7 @@ nothing else (not the tools, not the hooks, not the cache).
 # Using an OpenAI-compatible interface via the Strands SDK (not direct OpenAI usage)
 from strands.models.openai import OpenAIModel
 
-model = OpenAIModel(client_args={"api_key": "<key>"}, model_id="gpt-4o")
+model = OpenAIModel(client_args={"api_key": "<key>"}, model_id="gpt-6-luna")
 agent = Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS)
 ```
 
