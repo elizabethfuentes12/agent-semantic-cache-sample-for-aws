@@ -34,4 +34,4 @@ Run from the stack folder named in each line.
 ## Boundaries
 - Always: run the stack's tests after changing its CDK code; keep AGENTS.md and the READMEs consistent with the commands.
 - Ask first: changing the AgentCore runtime or Python version, changing SSM parameter names (stack 02 and 03 read them), adding dependencies.
-- Never: commit account IDs, ARNs, keys, profile names or secret values; commit `deployment_package/`, `cdk.out/` or `.venv/`; edit `.github/workflows`.
+- Never: commit account IDs, ARNs, keys, profile names or secret values; commit `deployment_package/`, `cdk.out/` or `.venv/`.
